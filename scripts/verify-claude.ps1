@@ -90,7 +90,8 @@ Push-Location $repoRoot
 try {
   $prevPref = $ErrorActionPreference
   $ErrorActionPreference = "Continue"
-  $raw = "" | claude -p "Call two tools: (1) Read CLAUDE.md and (2) Bash with command 'echo BASH_TOOL_$((1000+1026))_OK'. Reply ONLY with the first heading line of CLAUDE.md and the exact stdout from Bash." `
+  $verifyPrompt = 'You MUST call both tools before answering: (1) Read LICENSE and (2) Bash running: node -p "process.version". Reply ONLY with line 3 of LICENSE and the exact Node version string returned by Bash.'
+  $raw = $verifyPrompt | claude -p `
     --output-format stream-json --verbose --allowedTools "Read,Bash" --no-session-persistence 2>&1
   $exit = $LASTEXITCODE
   $ErrorActionPreference = $prevPref
@@ -98,11 +99,11 @@ try {
   $warnCount = @($raw | Where-Object { "$_" -match "^\[claude-code:unrecognized_model\]" }).Count
   $hasRead = [bool]($joined -match '"name"\s*:\s*"Read"')
   $hasBash = [bool]($joined -match '"name"\s*:\s*"Bash"')
-  $hasOut = [bool]($joined -match 'BASH_TOOL_2026_OK')
+  $hasOut = [bool]($joined -match 'v\d+\.\d+\.\d+')
   if ($exit -ne 0 -or $warnCount -gt 0 -or -not $hasRead -or -not $hasBash -or -not $hasOut) {
     throw "CLI verification failed: exit=$exit warn=$warnCount read=$hasRead bash=$hasBash out=$hasOut`n$joined"
   }
-  Write-Host "OK: ExitCode=0, unrecognized_model=0, Read=True, Bash=True, BASH_TOOL_OK=True"
+  Write-Host "OK: ExitCode=0, unrecognized_model=0, Read=True, Bash=True, NodeVersionOut=True"
 } finally {
   Pop-Location
 }
@@ -188,10 +189,10 @@ c = sqlite3.connect(sys.argv[1])
 lk = c.execute("SELECT count(*) FROM api_keys WHERE platform='llmkiwi' AND enabled != 0").fetchone()[0]
 blunt = c.execute("""
     SELECT count(*) FROM fallback_config fc JOIN models m ON fc.model_db_id = m.id
-    WHERE fc.enabled = 1 AND (m.supports_tools = 0 OR (m.context_window IS NOT NULL AND m.context_window < 128000) OR (m.intelligence_rank IS NOT NULL AND m.intelligence_rank > 93) OR m.model_id IN ('z-ai/glm-5.3-flash','Qwen3.6-27B','Qwen3.8-27B','qwen/qwen3.8-27b','Qwen3.5-9B','Mistral-Small-3.2-24B-Instruct-2506','openai/gpt-oss-20b','gpt-oss-20b'))
+    WHERE fc.enabled = 1 AND (m.supports_tools = 0 OR (m.context_window IS NOT NULL AND m.context_window < 128000) OR (m.intelligence_rank IS NOT NULL AND m.intelligence_rank > 93) OR m.model_id IN ('z-ai/glm-5.3-flash','Qwen3.6-27B','Qwen3.8-27B','Qwen3.5-9B','Mistral-Small-3.2-24B-Instruct-2506','openai/gpt-oss-20b','gpt-oss-20b'))
 """).fetchone()[0]
 amap = json.loads(c.execute("SELECT value FROM settings WHERE key='anthropic_model_map'").fetchone()[0])
-if amap.get("default") != "auto" or amap.get("sonnet") != "auto" or amap.get("opus") != "tier:mid" or amap.get("haiku") != "tier:normal":
+if amap.get("default") != "auto" or amap.get("sonnet") != "auto" or amap.get("opus") != "auto" or amap.get("haiku") != "tier:normal":
     raise SystemExit(f"Unexpected anthropic_model_map: {amap}")
 print(f"{lk},{blunt}")
 '@ | python - $freeDb

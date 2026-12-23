@@ -78,14 +78,14 @@
 
 <br />
 
-Mapping `ANTHROPIC_MODEL` in Claude to `"auto"` breaks slot tiering, while pinning `anthropic_model_map` to a single upstream stops cross-model failover if that provider hits its quota. Instead, `templates/freellmapi-routing.json` keeps Claude CLI on canonical family IDs while setting FreeLLMAPI's `anthropic_model_map` to non-pinned tier selectors (`default/sonnet: "auto"`, `opus: "tier:mid"`, `haiku: "tier:normal"`) backed by a strict verified coding chain:
+Mapping `ANTHROPIC_MODEL` in Claude to `"auto"` breaks slot tiering, while pinning `anthropic_model_map` to a single upstream stops cross-model failover if that provider hits its quota. Instead, `templates/freellmapi-routing.json` keeps Claude CLI on canonical family IDs while setting FreeLLMAPI's `anthropic_model_map` to non-pinned selectors (`default/opus/sonnet: "auto"`, `haiku: "tier:normal"`) backed by a strict verified coding & vision chain (`23` models across Gemini, Groq `qwen3.8-27b`, NVIDIA, Agnes, Kilo, OpenRouter, Cohere `command-a-plus`, and OVH) so screenshot/Playwright sessions never deadlock on non-vision `Large` models:
 
 | Tier / Selector | Active Upstream Chain | Quota / Context | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Gemini Priority (`#1 – #3`)** | `gemini-3.8-flash` &rarr; `gemini-3.7-flash` &rarr; `gemini-3.5-flash` | `10–15 RPM` / `1M` | Auto-activates first whenever an active free-tier Google AI Studio key is healthy |
-| **Sonnet / Default (`auto`)** | `nemotron-3.5-lightning` (`nvidia`, `kilo`, `openrouter`) &rarr; `laguna-xs-2.1` &rarr; `agnes-2.5-flash` &rarr; `kilo-auto/free` | `20–40 RPM` / `256k–1M` | High-throughput coding, thinking, and multi-turn tool failover |
-| **Opus (`tier:mid` Large)** | `poolside/laguna-xs-2.1` &rarr; `agnes-2.5-flash` &rarr; `nemotron-3-ultra-550b` &rarr; `Qwen3.5-397B` | `262k–1M` | Heavyweight coding spillover without ever dropping to weak models |
-| **Haiku (`tier:normal` Med)** | `north-mini-code-1-0` &rarr; `nemotron-3.5-lightning` &rarr; `command-a-plus` &rarr; `groq/gpt-oss-120b` | `20–30 RPM` / `1000 RPD` | Fast subagents, summaries, and high-RPD failover |
+| **Gemini Priority (`#1 – #6`)** | `gemini-3.8-flash` &rarr; `3.7` &rarr; `3.6` &rarr; `3.5` &rarr; `3-flash-preview` &rarr; `3.5-flash-lite` | `10–15 RPM` / `1M` | Vision + tools; auto-activates whenever a free-tier Google AI Studio key is healthy |
+| **Opus / Sonnet (`auto`)** | `groq/qwen3.8-27b` (vision) &rarr; `nemotron-3.5-lightning` &rarr; `laguna-xs-2.1` &rarr; `agnes-2.5-flash` (vision) &rarr; `cohere/command-a-plus` (vision) &rarr; `kilo/openrouter/free` (vision) &rarr; `nemotron-ultra-550b` | `20–40 RPM` / `131k–1M` | High-throughput coding + vision failover without getting trapped in non-vision tiers |
+| **Opus Large Pool** | `laguna-xs-2.1` &rarr; `agnes-2.5-flash` &rarr; `nemotron-3-ultra-550b` &rarr; `Qwen3.5-397B` | `262k–1M` | Heavyweight text reasoning & architecture spillover |
+| **Haiku (`tier:normal`)** | `north-mini-code-1-0` &rarr; `nemotron-3.5-lightning` &rarr; `command-a-plus` &rarr; `groq/gpt-oss-120b` | `20–30 RPM` / `1000 RPD` | Fast subagents, summaries, and high-RPD failover |
 
 > Blunt and weak fallback models (`supports_tools = 0`, `<128k` context, `intelligence_rank > 93`, `Qwen3.5-9B`, `gpt-oss-20b`, `Mistral-Small-24B`, `aihorde`, `typhoon`, `z-ai/glm-5.3-flash`) are disabled in `fallback_config` and `profile_models` so quota exhaustion always fails over to another strong coding model.
 

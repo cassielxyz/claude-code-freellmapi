@@ -89,8 +89,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\configure-claude.ps1 -Permiss
 
 What Step 1 applies to `freeapi.db` (gracefully closing FreeLLMAPI first):
 - `expose_cc_discovery_aliases = '1'` (exposes `/v1/models` with `10+` `claude*` discovery aliases) and `enable_mcp = '1'` (`13` upstream `/mcp` tools).
-- Non-pinned `anthropic_model_map`: `{"default":"auto","opus":"tier:mid","sonnet":"auto","haiku":"tier:normal"}` (so 429/quota exhaustion walks `fallback_config` seamlessly instead of failing on a pinned model).
-- Whitelist routing: `configure-claude.ps1` disables all `models` rows first (`enabled = 0`), then enables only the curated `geminiPriorityChain` + `priorityChain` entries from `templates/freellmapi-routing.json` (`18` verified high-intelligence tool models) so uncurated weak/blunt models cannot sneak in at priority 0.
+- Non-pinned `anthropic_model_map`: `{"default":"auto","opus":"auto","sonnet":"auto","haiku":"tier:normal"}` (so `Opus`/`Sonnet` fail over cleanly across `Frontier`, `Large`, and vision-capable `Medium` pools on 429/vision requests without ever hitting `no vision support` deadlocks).
+- Whitelist routing: `configure-claude.ps1` disables all `models` rows first (`enabled = 0`), then enables only the curated `geminiPriorityChain` + `priorityChain` entries from `templates/freellmapi-routing.json` (`23` verified high-intelligence tool & vision models across Google, Groq, NVIDIA, Agnes, Kilo, OpenRouter, Cohere, OVH) so uncurated weak/blunt models cannot sneak in at priority 0.
 
 ---
 
