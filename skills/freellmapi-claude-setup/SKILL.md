@@ -104,7 +104,7 @@ Populate `~/.claude/settings.json` from `templates/claude-settings.template.json
 ## Step 4 — Connect Core & External Services (GitHub, Canva, Figma, Notion, Linear)
 
 1. **Core Stdio/Bridge Servers** (in both `~/.claude.json` and `Claude-3p\claude_desktop_config.json`):
-   - `freellmapi`: HTTP in CLI, `scripts/freellmapi-mcp-bridge.mjs` stdio bridge in Desktop (`13` gateway/web/quota tools).
+   - `freellmapi`: HTTP in CLI, `scripts/freellmapi-mcp-bridge.mjs` stdio bridge in Desktop (`14` tools including the `quota_screen` interactive MCP App UI at `ui://freellmapi/quota-dashboard.html`).
    - `github`: `scripts/github-mcp-bridge.mjs` (`https://api.githubcopilot.com/mcp/` authenticated dynamically via `gh auth token`, `47` tools, zero plaintext PAT stored).
    - `filesystem`, `memory` (`scripts/project-memory-mcp.mjs`), `sequential-thinking`, `context7`, `playwright`.
 2. **OAuth SaaS Apps (Canva, Figma, Linear, Notion, Vercel, Supabase, Cloudflare, Stripe, Sentry)**:

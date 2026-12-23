@@ -5,6 +5,9 @@
 - Keep `<project>/CLAUDE.md` concise (<200 lines). Put modular guidelines in `<project>/.claude/rules/*.md`.
 - After major architectural discoveries or bug fixes, update the active project's `MEMORY.md` before ending or compacting long sessions.
 
+## Live Quota & Usage Screen
+- When asked about remaining quota, FreeLLMAPI provider limits, usage progress, or gateway health inside Claude Desktop or CLI, call the `freellmapi` MCP `quota_screen` tool (`ui://freellmapi/quota-dashboard.html`) so Claude Desktop renders the visual quota progress screen inline alongside exact numbers.
+
 ## Automatic Skill & Tool Installation
 - When asked to install a skill, support a new framework/workflow, or connect an external app/service (Canva, Figma, Notion, Linear, GitHub, Slack, Postgres, etc.), use the `auto-setup-and-skills` skill:
   1. Check official marketplaces (`claude-plugins-official`, `knowledge-work-plugins`, `anthropic-agent-skills`) or install with `claude plugin install <plugin>@<marketplace>`.

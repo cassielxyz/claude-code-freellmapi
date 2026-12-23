@@ -34,11 +34,17 @@ Write-Host "`n=== 3. Claude Desktop stdio MCP bridge & local MCP servers ==="
 $bridgePath = Join-Path $repoRoot "scripts\freellmapi-mcp-bridge.mjs"
 $initReq = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"verify","version":"1.0"}}}'
 $listReq = '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
-$bridgeOut = @($initReq, $listReq) | node $bridgePath
-if ($bridgeOut.Count -lt 2) { throw "MCP bridge did not return 2 responses" }
+$resReadReq = '{"jsonrpc":"2.0","id":3,"method":"resources/read","params":{"uri":"ui://freellmapi/quota-dashboard.html"}}'
+$quotaCallReq = '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"quota_screen","arguments":{}}}'
+$bridgeOut = @($initReq, $listReq, $resReadReq, $quotaCallReq) | node $bridgePath
+if ($bridgeOut.Count -lt 4) { throw "MCP bridge did not return 4 responses" }
 $bridgeList = $bridgeOut[1] | ConvertFrom-Json
-if (-not $bridgeList.result.tools) { throw "MCP bridge tools/list failed" }
-Write-Host ("OK: stdio bridge returned {0} tools" -f $bridgeList.result.tools.Count)
+if (-not ($bridgeList.result.tools | Where-Object { $_.name -eq "quota_screen" })) { throw "MCP bridge missing quota_screen MCP App tool" }
+$bridgeRes = $bridgeOut[2] | ConvertFrom-Json
+if ($bridgeRes.result.contents[0].mimeType -ne "text/html;profile=mcp-app") { throw "MCP bridge quota UI mimeType invalid" }
+$bridgeCall = $bridgeOut[3] | ConvertFrom-Json
+if (-not $bridgeCall.result.structuredContent.online) { throw "quota_screen structuredContent missing online status" }
+Write-Host ("OK: stdio bridge returned {0} tools + quota_screen MCP App UI" -f $bridgeList.result.tools.Count)
 
 $ghBridgePath = Join-Path $repoRoot "scripts\github-mcp-bridge.mjs"
 $ghOut = @($initReq, $listReq) | node $ghBridgePath

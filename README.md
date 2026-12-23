@@ -126,6 +126,10 @@ powershell -ExecutionPolicy Bypass -File .\scripts\connect-service.ps1 -Service 
 
 *(GitHub MCP via `scripts/github-mcp-bridge.mjs` connects automatically using your active `gh auth token` session with no stored PAT.)*
 
+**Optional — View Live Quota Progress Screen Inside Claude Desktop**:
+
+Ask Claude in Desktop (`</>` Code or Chat): `"show my FreeLLMAPI quota"` — `freellmapi` invokes the interactive **`quota_screen` MCP App (`ui://freellmapi/quota-dashboard.html`)** with live provider progress bars, cooldowns, and monthly `/v1/usage` traffic.
+
 **Optional — Enable Native Desktop Composer Quota Line (`sessionStatusLine`)**:
 
 Windows requires Desktop's `sessionStatusLine` executable to reside under `C:\Program Files\`. Run the elevated helper once and approve the UAC prompt, then relaunch Claude Desktop:
@@ -167,7 +171,7 @@ npx -y skills add cassielxyz/claude-code-freellmapi --skill freellmapi-claude-se
 | `scripts/configure-claude.ps1` | Full idempotent setup for FreeLLMAPI, CLI, Desktop 3P, plugins, and tasks |
 | `scripts/ensure-claude-stack.ps1` | Silent boot and 10-minute drift repair (non-destructive) |
 | `scripts/verify-claude.ps1` | 8-stage end-to-end verification suite |
-| `scripts/freellmapi-mcp-bridge.mjs` | Stdio-to-HTTP MCP bridge for FreeLLMAPI (`13` tools) |
+| `scripts/freellmapi-mcp-bridge.mjs` | Stdio-to-HTTP MCP bridge + `quota_screen` interactive UI (`14` tools) |
 | `scripts/github-mcp-bridge.mjs` | Tokenless stdio-to-HTTP bridge for GitHub Copilot MCP (`gh auth token`) |
 | `scripts/project-memory-mcp.mjs` | Per-project isolated knowledge graph launcher |
 | `scripts/project-context-hook.mjs` | Fast Node 24 `SessionStart` and `PreCompact` context hooks |

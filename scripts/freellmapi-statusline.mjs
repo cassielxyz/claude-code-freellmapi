@@ -18,7 +18,6 @@ const C = {
   red: "\x1b[31m",
   cyan: "\x1b[36m",
   blue: "\x1b[34m",
-  gray: "\x1b[90m",
 };
 
 function readStdinJson() {
@@ -64,6 +63,19 @@ async function callMcpTool(token, name, args = {}) {
   return txt ? JSON.parse(txt) : null;
 }
 
+async function getMonthlyUsage(token) {
+  try {
+    const res = await fetch("http://127.0.0.1:31415/v1/usage", {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      signal: AbortSignal.timeout(1200),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
 async function getSnapshot() {
   try {
     const st = fs.statSync(CACHE_PATH);
@@ -73,13 +85,14 @@ async function getSnapshot() {
   } catch {}
 
   const token = getToken();
-  const [quota, health, usage] = await Promise.all([
+  const [quota, health, usage, monthly] = await Promise.all([
     callMcpTool(token, "quota_outlook"),
     callMcpTool(token, "provider_health"),
     callMcpTool(token, "usage_summary", { hours: 24 }),
+    getMonthlyUsage(token),
   ]);
 
-  const snap = { ts: Date.now(), online: true, quota, health, usage };
+  const snap = { ts: Date.now(), online: true, quota, health, usage, monthly };
   try {
     fs.mkdirSync(path.dirname(CACHE_PATH), { recursive: true });
     fs.writeFileSync(CACHE_PATH, JSON.stringify(snap));
@@ -94,9 +107,14 @@ function fmtTokens(n) {
   return String(n);
 }
 
+function progressBar(pct, width = 8) {
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+  const filled = Math.round((clamped / 100) * width);
+  return `[${"#".repeat(filled)}${".".repeat(width - filled)}]`;
+}
+
 function formatLine(input, snap) {
-  const modelName =
-    input?.model?.display_name || input?.model?.id || "FreeLLMAPI";
+  const modelName = input?.model?.display_name || input?.model?.id || "FreeLLMAPI";
   const costUsd = input?.cost?.total_cost_usd;
   const costPart =
     typeof costUsd === "number" && Number.isFinite(costUsd)
@@ -112,60 +130,46 @@ function formatLine(input, snap) {
   const excluded = new Set(["google", "llmkiwi", "aihorde"]);
   let readyProviders = 0;
   let totalCooldowns = 0;
-  let activeModels = 0;
 
   for (const [plat, info] of Object.entries(health)) {
     totalCooldowns += Number(info?.active_cooldowns || 0);
     if (excluded.has(plat)) continue;
     if (Number(info?.available_models || 0) > 0 && (info?.keys?.healthy || 0) > 0) {
       readyProviders += 1;
-      activeModels += Number(info.available_models || 0);
     }
   }
 
   const pools = snap.quota?.pools || [];
-  const meterParts = [];
   const knownPct = pools.filter(
     (p) => typeof p?.remainingPct === "number" && !excluded.has(p.platform)
   );
-  for (const p of knownPct.slice(0, 2)) {
-    meterParts.push(`${p.platform}:${p.remainingPct}%`);
-  }
+  const pctVal = knownPct.length > 0 ? knownPct[0].remainingPct : readyProviders > 0 ? 100 : 0;
+  const bar = progressBar(pctVal);
 
-  const exhausted = pools.filter(
-    (p) =>
-      p &&
-      typeof p.remaining === "number" &&
-      p.remaining === 0 &&
-      ["openrouter", "ovh"].includes(p.platform)
-  ).length;
-
-  const unlimitedOrUnmetered = pools.filter(
-    (p) =>
-      p &&
-      !excluded.has(p.platform) &&
-      ["nvidia", "cohere", "kilo", "openrouter", "ovh"].includes(p.platform) &&
-      p.remaining !== 0
-  ).length;
+  const quotaStr =
+    knownPct.length > 0
+      ? `Quota ${bar} ${pctVal}% ${knownPct[0].platform} (+${readyProviders} pools)`
+      : `Quota ${bar} ${readyProviders} pools OK`;
 
   const usage = snap.usage || {};
   const req24 = Number(usage.requests || 0);
   const tok24 = Number(usage.input_tokens || 0) + Number(usage.output_tokens || 0);
+  const mon = snap.monthly || {};
+  const monStr =
+    typeof mon.requests === "number"
+      ? ` | Mo: ${mon.requests} req/${fmtTokens(mon.tokens)}`
+      : "";
 
   const gwBadge =
     readyProviders > 0
       ? `${C.green}FreeLLMAPI: OK${C.reset}`
       : `${C.yellow}FreeLLMAPI: DEGRADED${C.reset}`;
-  const quotaStr =
-    meterParts.length > 0
-      ? `Quota ${meterParts.join(", ")} (+${readyProviders} pools)`
-      : `Quota: ${readyProviders} active providers (${unlimitedOrUnmetered} pools ready${exhausted ? `, ${exhausted} capped` : ""})`;
   const coolStr =
     totalCooldowns > 0
       ? `${C.yellow}Cooldowns:${totalCooldowns}${C.reset}`
       : `${C.cyan}Cooldowns:0${C.reset}`;
 
-  return `${gwBadge} | ${C.blue}${modelName}${C.reset} | ${quotaStr} | ${coolStr} | 24h: ${req24} req/${fmtTokens(tok24)} tok${costPart}`;
+  return `${gwBadge} | ${C.blue}${modelName}${C.reset} | ${quotaStr} | ${coolStr} | 24h: ${req24} req/${fmtTokens(tok24)} tok${monStr}${costPart}`;
 }
 
 const input = readStdinJson();
