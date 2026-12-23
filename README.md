@@ -3,7 +3,7 @@
 </div>
 
 <p align="left">
-  <a href="https://github.com/cassielxyz/claude-code-freellmapi/releases"><img src="https://img.shields.io/badge/Release-v1.0.0-F43F5E?style=flat-square" alt="Release v1.0.0" /></a>
+  <a href="https://github.com/cassielxyz/claude-code-freellmapi/releases"><img src="https://img.shields.io/badge/Release-v1.0.1-F43F5E?style=flat-square" alt="Release v1.0.1" /></a>
   <a href="#model-routing"><img src="https://img.shields.io/badge/Gateway-FreeLLMAPI_31415-F59E0B?style=flat-square" alt="FreeLLMAPI Gateway" /></a>
   <a href="#multi-agent-and-og-desktop-parity"><img src="https://img.shields.io/badge/Multi--Agent-Agent_Teams_%2B_Subagents-10B981?style=flat-square" alt="Multi-Agent Teams" /></a>
   <a href="#architecture"><img src="https://img.shields.io/badge/Desktop-Claude_3P_%2B_DevTools-06B6D4?style=flat-square" alt="Claude Desktop 3P" /></a>
@@ -16,18 +16,22 @@
 <table>
   <tr>
     <td width="58%" valign="top">
-      <h2>Unified Gateway Runtime for Claude Code CLI &amp; Desktop (3P)</h2>
+      <h2>Unified Gateway Runtime &amp; Agent Skill for Free Claude Code + Desktop</h2>
       <p>
-        Reproducible Windows configuration running <strong>Claude Code CLI</strong> and
-        <strong>Claude Desktop (Third-Party 3P Mode + DevTools)</strong> through a local
-        <strong>FreeLLMAPI</strong> router (<code>http://127.0.0.1:31415</code>) — engineered
-        to match original Anthropic ergonomics without model recognition faults, 2-RPM agent deadlocks,
-        or cross-project memory bleed.
+        <strong>What this is in plain English:</strong> This project is a complete setup toolkit and
+        reusable <strong>AI Agent Skill</strong> (<code>SKILL.md</code>) that sets up the full
+        <strong>Claude Desktop</strong> and <strong>Claude Code</strong> experience through
+        <strong>FreeLLMAPI</strong> at <strong>zero subscription cost</strong> — using free-tier
+        provider keys (NVIDIA NIM, Cohere, OpenRouter, Kilo) instead of a paid plan. Any AI coding
+        agent can read the skill to configure everything automatically, or you can run one script
+        to set up DevTools, plugins, MCP connectors, multi-agent teams, isolated project memory,
+        live quota screens, and background startup on your own PC.
       </p>
       <p>
-        Built around deterministic coding-slot routing, <code>in-process</code> Agent Teams,
-        isolated per-project memory hooks, preinstalled official marketplaces, external MCP bridges,
-        live quota telemetry, and non-destructive background self-healing.
+        Technical core: configures <strong>Claude Code CLI</strong> and
+        <strong>Claude Desktop (Third-Party 3P Mode)</strong> against a local
+        <strong>FreeLLMAPI</strong> router (<code>http://127.0.0.1:31415</code>) without model
+        recognition faults, 2-RPM agent deadlocks, or cross-project memory bleed.
       </p>
       <p>
         <a href="#quickstart">Quickstart</a> &nbsp;&middot;&nbsp;
