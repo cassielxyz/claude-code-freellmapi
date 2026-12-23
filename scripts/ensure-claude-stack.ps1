@@ -89,6 +89,13 @@ for item in cfg.get("priorityChain", []):
         drifted.append(f"prio:{item['platform']}/{item['model_id']}")
         break
 
+blunt_on = cur.execute("""
+    SELECT count(*) FROM fallback_config fc JOIN models m ON fc.model_db_id = m.id
+    WHERE fc.enabled = 1 AND (m.supports_tools = 0 OR (m.context_window IS NOT NULL AND m.context_window < 128000) OR (m.intelligence_rank IS NOT NULL AND m.intelligence_rank > 93) OR m.model_id IN ('z-ai/glm-5.3-flash','Qwen3.6-27B','Qwen3.8-27B','qwen/qwen3.8-27b','Qwen3.5-9B','Mistral-Small-3.2-24B-Instruct-2506','openai/gpt-oss-20b','gpt-oss-20b'))
+""").fetchone()[0]
+if blunt_on > 0:
+    drifted.append(f"blunt_models:{blunt_on}")
+
 conn.close()
 print("DRIFT:" + ",".join(drifted) if drifted else "CLEAN")
 '@ | python - $freeDb $routingPath
@@ -195,6 +202,11 @@ for k in ("model", "alwaysThinkingEnabled", "skipDangerousModePermissionPrompt",
         cur_settings[k] = tpl_settings[k]
         changed_settings = True
 ep = cur_settings.setdefault("enabledPlugins", {})
+blocked_hook_plugins = {"superpowers@claude-plugins-official", "security-guidance@claude-plugins-official", "explanatory-output-style@claude-plugins-official", "remember@claude-plugins-official"}
+for bp in list(ep.keys()):
+    if bp in blocked_hook_plugins:
+        del ep[bp]
+        changed_settings = True
 for p_id, p_val in tpl_settings.get("enabledPlugins", {}).items():
     if ep.get(p_id) != p_val:
         ep[p_id] = p_val
@@ -337,6 +349,10 @@ if os.path.isdir(claude3p):
                     cs = {}
                 cs_ep = cs.setdefault("enabledPlugins", {})
                 cs_changed = False
+                for bp in list(cs_ep.keys()):
+                    if bp in blocked_hook_plugins:
+                        del cs_ep[bp]
+                        cs_changed = True
                 for p_id, p_val in tpl_settings.get("enabledPlugins", {}).items():
                     if cs_ep.get(p_id) != p_val:
                         cs_ep[p_id] = p_val

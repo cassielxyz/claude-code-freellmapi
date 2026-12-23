@@ -16,22 +16,19 @@
 <table>
   <tr>
     <td width="58%" valign="top">
-      <h2>Unified Gateway Runtime &amp; Agent Skill for Free Claude Code + Desktop</h2>
+      <h2>Zero-Cost Claude Desktop &amp; Claude Code Setup Skill for FreeLLMAPI</h2>
       <p>
-        <strong>What this is in plain English:</strong> This project is a complete setup toolkit and
-        reusable <strong>AI Agent Skill</strong> (<code>SKILL.md</code>) that sets up the full
-        <strong>Claude Desktop</strong> and <strong>Claude Code</strong> experience through
-        <strong>FreeLLMAPI</strong> at <strong>zero subscription cost</strong> — using free-tier
-        provider keys (NVIDIA NIM, Cohere, OpenRouter, Kilo) instead of a paid plan. Any AI coding
-        agent can read the skill to configure everything automatically, or you can run one script
-        to set up DevTools, plugins, MCP connectors, multi-agent teams, isolated project memory,
-        live quota screens, and background startup on your own PC.
+        This project is both a complete automated setup toolkit and an installable
+        <strong>AI Agent Skill</strong> (<code>SKILL.md</code>) for running the full
+        <strong>Claude Desktop</strong> and <strong>Claude Code</strong> workspace at
+        <strong>zero subscription cost</strong> using <strong>FreeLLMAPI</strong> and free-tier
+        provider keys (Gemini, NVIDIA NIM, Cohere, OpenRouter, Kilo, Agnes, OVH, Groq).
       </p>
       <p>
-        Technical core: configures <strong>Claude Code CLI</strong> and
-        <strong>Claude Desktop (Third-Party 3P Mode)</strong> against a local
-        <strong>FreeLLMAPI</strong> router (<code>http://127.0.0.1:31415</code>) without model
-        recognition faults, 2-RPM agent deadlocks, or cross-project memory bleed.
+        Any AI coding agent can read the skill to configure DevTools, multi-agent teams,
+        isolated per-project memory, 20 official plugins, MCP app connectors (GitHub, Canva, Figma,
+        Notion, Linear), live quota progress screens, smart multi-provider coding failover
+        without weak fallback models, and autonomous Windows background startup.
       </p>
       <p>
         <a href="#quickstart">Quickstart</a> &nbsp;&middot;&nbsp;
@@ -76,16 +73,16 @@
 
 <br />
 
-Mapping `ANTHROPIC_MODEL` to `"auto"` triggers `[claude-code:unrecognized_model]` warnings and disables slot intelligence. Each canonical family alias resolves directly in `templates/freellmapi-routing.json` to an empirically verified high-RPM tool-calling upstream:
+Mapping `ANTHROPIC_MODEL` in Claude to `"auto"` breaks slot tiering, while pinning `anthropic_model_map` to a single upstream stops cross-model failover if that provider hits its quota. Instead, `templates/freellmapi-routing.json` keeps Claude CLI on canonical family IDs while setting FreeLLMAPI's `anthropic_model_map` to non-pinned tier selectors (`default/sonnet: "auto"`, `opus: "tier:mid"`, `haiku: "tier:normal"`) backed by a strict verified coding chain:
 
-| Claude Family Slot | Upstream Target | Provider | RPM / Context | Verified Role |
-| :--- | :--- | :--- | :--- | :--- |
-| `claude-sonnet-4-5` (`default`) | `nvidia/nemotron-3.5-lightning-30b-a3b` | NVIDIA NIM | `40 RPM` / `1M` | Primary coding loop, thinking + tool use |
-| `claude-opus-4-5` | `poolside/laguna-xs-2.1` | NVIDIA NIM | `40 RPM` / `262k` | Deep multi-file coding without 2-RPM 429 bursts |
-| `claude-haiku-4-5` (Subagents) | `north-mini-code-1-0` | Cohere | `20 RPM` / `256k` | Fast background subagents, titles, summaries |
-| Fallback Chain (`#3` – `#10`) | `openrouter/nemotron:free`, `kilo-auto/free`, `command-a-plus-05-2026`, `Qwen3.5-397B-A17B` | Multi-provider | `131k – 1M` | Resilient tool-capable spillover |
+| Tier / Selector | Active Upstream Chain | Quota / Context | Purpose |
+| :--- | :--- | :--- | :--- |
+| **Gemini Priority (`#1 – #3`)** | `gemini-3.8-flash` &rarr; `gemini-3.7-flash` &rarr; `gemini-3.5-flash` | `10–15 RPM` / `1M` | Auto-activates first whenever an active free-tier Google AI Studio key is healthy |
+| **Sonnet / Default (`auto`)** | `nemotron-3.5-lightning` (`nvidia`, `kilo`, `openrouter`) &rarr; `laguna-xs-2.1` &rarr; `agnes-2.5-flash` &rarr; `kilo-auto/free` | `20–40 RPM` / `256k–1M` | High-throughput coding, thinking, and multi-turn tool failover |
+| **Opus (`tier:mid` Large)** | `poolside/laguna-xs-2.1` &rarr; `agnes-2.5-flash` &rarr; `nemotron-3-ultra-550b` &rarr; `Qwen3.5-397B` | `262k–1M` | Heavyweight coding spillover without ever dropping to weak models |
+| **Haiku (`tier:normal` Med)** | `north-mini-code-1-0` &rarr; `nemotron-3.5-lightning` &rarr; `command-a-plus` &rarr; `groq/gpt-oss-120b` | `20–30 RPM` / `1000 RPD` | Fast subagents, summaries, and high-RPD failover |
 
-> Broken or 2-RPM/slow models (`google`, `llmkiwi`, `aihorde`, `groq`, `typhoon`, `z-ai/glm-5.3-flash`, `Qwen3.6-27B`, `Qwen3.8-27B`) are automatically disabled or deprioritized (`+1000`).
+> Blunt and weak fallback models (`supports_tools = 0`, `<128k` context, `intelligence_rank > 93`, `Qwen3.5-9B`, `gpt-oss-20b`, `Mistral-Small-24B`, `aihorde`, `typhoon`, `z-ai/glm-5.3-flash`) are disabled in `fallback_config` and `profile_models` so quota exhaustion always fails over to another strong coding model.
 
 ---
 

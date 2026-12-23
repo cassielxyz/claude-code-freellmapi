@@ -151,17 +151,23 @@ if (-not (Test-Path $desktopShortcut)) {
 Write-Host "OK: Scheduled tasks (Boot + 10m SelfHeal) and Desktop shortcut registered."
 
 $freeDb = Join-Path $env:APPDATA "FreeLLMAPI\freeapi.db"
-$googleCheck = @'
-import sqlite3, sys
+$routingCheck = @'
+import json, sqlite3, sys
 c = sqlite3.connect(sys.argv[1])
-k = c.execute("SELECT count(*) FROM api_keys WHERE platform IN ('google','llmkiwi') AND enabled != 0").fetchone()[0]
-m = c.execute("SELECT count(*) FROM models WHERE platform='google' AND enabled != 0").fetchone()[0]
-print(f"{k},{m}")
+lk = c.execute("SELECT count(*) FROM api_keys WHERE platform='llmkiwi' AND enabled != 0").fetchone()[0]
+blunt = c.execute("""
+    SELECT count(*) FROM fallback_config fc JOIN models m ON fc.model_db_id = m.id
+    WHERE fc.enabled = 1 AND (m.supports_tools = 0 OR (m.context_window IS NOT NULL AND m.context_window < 128000) OR (m.intelligence_rank IS NOT NULL AND m.intelligence_rank > 93) OR m.model_id IN ('z-ai/glm-5.3-flash','Qwen3.6-27B','Qwen3.8-27B','qwen/qwen3.8-27b','Qwen3.5-9B','Mistral-Small-3.2-24B-Instruct-2506','openai/gpt-oss-20b','gpt-oss-20b'))
+""").fetchone()[0]
+amap = json.loads(c.execute("SELECT value FROM settings WHERE key='anthropic_model_map'").fetchone()[0])
+if amap.get("default") != "auto" or amap.get("sonnet") != "auto" or amap.get("opus") != "tier:mid" or amap.get("haiku") != "tier:normal":
+    raise SystemExit(f"Unexpected anthropic_model_map: {amap}")
+print(f"{lk},{blunt}")
 '@ | python - $freeDb
-if ($googleCheck.Trim() -ne "0,0") {
-  throw "Expected google/llmkiwi keys=0 and google models=0 enabled, got $googleCheck"
+if ($LASTEXITCODE -ne 0 -or $routingCheck.Trim() -ne "0,0") {
+  throw "Routing/blunt check failed: got $routingCheck"
 }
-Write-Host "OK: Broken upstream exclusions enforced (google/llmkiwi keys=0, google models=0)."
+Write-Host "OK: Non-pinned multi-provider failover active & zero blunt models in fallback_config."
 
 $desktopWrapper = "C:\Program Files\ClaudeStatusLine\claude-quota-statusline.cmd"
 if (Test-Path $desktopWrapper) {

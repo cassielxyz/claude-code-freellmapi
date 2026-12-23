@@ -31,22 +31,17 @@ Gracefully close FreeLLMAPI (`CloseMainWindow`, then `Stop-Process`), back up `f
 1. **Gateway Discovery & MCP Server**:
    - `settings['expose_cc_discovery_aliases'] = '1'` (exposes `/v1/models` with 100+ `claude*` discovery aliases so Claude Desktop model discovery succeeds).
    - `settings['enable_mcp'] = '1'` (exposes `http://127.0.0.1:31415/mcp` with `web_search`, `quota_outlook`, `provider_health`, `usage_summary`, `routing_info`, etc.).
-2. **Efficient Coding `anthropic_model_map`**:
+2. **Non-Pinned Coding `anthropic_model_map` (Automatic Multi-Provider Failover)**:
    ```json
    {
-     "default": "nvidia/nemotron-3.5-lightning-30b-a3b",
-     "opus": "poolside/laguna-xs-2.1",
-     "sonnet": "nvidia/nemotron-3.5-lightning-30b-a3b",
-     "haiku": "north-mini-code-1-0"
+     "default": "auto",
+     "opus": "tier:mid",
+     "sonnet": "auto",
+     "haiku": "tier:normal"
    }
    ```
-   - `sonnet` / `default`: `nvidia/nemotron-3.5-lightning-30b-a3b` (`nvidia`, 40 RPM, 1M context, fast thinking + tool calling).
-   - `opus`: `poolside/laguna-xs-2.1` (`nvidia`, 40 RPM, 262k context, fast multi-turn coding specialist).
-   - `haiku`: `north-mini-code-1-0` (`cohere`, 20 RPM, 256k context, fast subagents/titles/summaries).
-3. **Disable Broken Upstreams & Build Verified Fallback Chain**:
-   - Set `api_keys.enabled = 0` AND `models.enabled = 0` for `google` (billing/403 issues) and `llmkiwi` (timeouts).
-   - Deprioritize (`priority + 1000`) low-TPM or failing models (`aihorde`, `groq`, `typhoon`, `z-ai/glm-5.3-flash`, `Qwen3.6-27B`, `Qwen3.8-27B`).
-   - Promote verified tool-capable fallbacks in `fallback_config` and `profile_models` (`profile_id = 1`) before clearing stale `rate_limit_cooldowns`, then start FreeLLMAPI cleanly.
+   - Why non-pinned selectors (`"auto"`, `"tier:mid"`, `"tier:normal"`): in FreeLLMAPI (`server.mjs`), setting an exact model name pins `pinned: true` and stops failover on 429/quota exhaustion. Using `"auto"` / `"tier:mid"` / `"tier:normal"` walks your curated `fallback_config` chain seamlessly (`Gemini 3.8/3.7/3.5 Flash` if healthy -> `NVIDIA Nemotron 3.5 Lightning` -> `Poolside Laguna XS 2.1` -> `Agnes 2.5 Flash` -> `Kilo` -> `OpenRouter` -> `Cohere` -> `OVH 397B` -> `Groq GPT-OSS-120B`).
+   - Exclude weak/blunt models (`supports_tools = 0`, `<128k` context, `intelligence_rank > 93`, `Qwen3.5-9B`, `gpt-oss-20b`, `Mistral-Small-24B`, `aihorde`, `typhoon`, `glm-5.3-flash`) in `fallback_config` and `profile_models` so failover never lands on an unusable weak model.
 
 Reference manifest: `templates/freellmapi-routing.json`.
 
@@ -95,7 +90,7 @@ Populate `~/.claude/settings.json` from `templates/claude-settings.template.json
      - `inferenceModelPricingEnabled: true`
    - **Desktop Composer Quota Line (`sessionStatusLine`)**: On Windows, Claude Desktop strictly rejects any `sessionStatusLine.command` not located inside `C:\Program Files\` or `C:\Program Files (x86)\`. Only include `"sessionStatusLine": { "command": "C:\\Program Files\\ClaudeStatusLine\\claude-quota-statusline.cmd" }` after running `scripts/install-desktop-statusline-admin.ps1` with UAC approval.
 3. **Sync Marketplaces, Plugins & Skills**:
-   - Install marketplaces (`claude-plugins-official`, `knowledge-work-plugins`, `anthropic-agent-skills`) and plugins (`code-review`, `code-simplifier`, `commit-commands`, `feature-dev`, `frontend-design`, `pr-review-toolkit`, `security-guidance`, `claude-md-management`, `claude-code-setup`, `hookify`, `skill-creator`, `ralph-loop`, `plugin-dev`, `mcp-server-dev`, `agent-sdk-dev`, `explanatory-output-style`, `typescript-lsp`, `pyright-lsp`, `document-skills`, `example-skills`, `superpowers`, `cowork-plugin-management`).
+   - Install clean marketplaces and non-blocking dev/LSP/doc plugins (`code-review`, `code-simplifier`, `commit-commands`, `feature-dev`, `frontend-design`, `pr-review-toolkit`, `claude-md-management`, `claude-code-setup`, `hookify`, `skill-creator`, `ralph-loop`, `plugin-dev`, `mcp-server-dev`, `agent-sdk-dev`, `typescript-lsp`, `pyright-lsp`, `document-skills`, `example-skills`, `cowork-plugin-management`). Do **not** enable `superpowers` (forces skill invocation on simple `"hi"` chats) or `security-guidance` / `remember` (run bash/python hooks on every prompt).
    - Mirror `~/.claude/plugins/{marketplaces,cache}` (excluding `.git`), rewrite `known_marketplaces.json` and `installed_plugins.json` paths into every `Claude-3p\local-agent-mode-sessions\<acct>\<org>\cowork_plugins`, and update `cowork_settings.json` `enabledPlugins`.
    - Sync `skills/auto-setup-and-skills/SKILL.md` to `~/.claude/skills/` and `Claude-3p\...\skills-plugin\...\skills\`, and install `templates/global-claude.template.md` as `~/.claude/CLAUDE.md`.
 

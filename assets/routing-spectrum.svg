@@ -22,36 +22,36 @@
   <!-- Tier 1 -->
   <rect x="36" y="96" width="264" height="132" rx="10" fill="#13141B" stroke="#27272A"/>
   <rect x="36" y="96" width="264" height="3" rx="1.5" fill="#10B981"/>
-  <text x="54" y="124" fill="#10B981" font-family="ui-monospace, monospace" font-size="11" font-weight="600">TIER 01  ·  SONNET / DEFAULT</text>
-  <text x="54" y="150" fill="#FAFAFA" font-family="ui-monospace, monospace" font-size="13.5" font-weight="600">nemotron-3.5-lightning</text>
-  <text x="54" y="174" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">NVIDIA NIM · 40 RPM · 1M ctx</text>
-  <text x="54" y="196" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">Thinking + Tool Calling Verified</text>
-  <text x="54" y="216" fill="#71717A" font-family="ui-monospace, monospace" font-size="10.5">Primary daily driver</text>
+  <text x="54" y="124" fill="#10B981" font-family="ui-monospace, monospace" font-size="11" font-weight="600">TIER 01  ·  SONNET / AUTO</text>
+  <text x="54" y="150" fill="#FAFAFA" font-family="ui-monospace, monospace" font-size="13.5" font-weight="600">Gemini / Nemotron-3.5</text>
+  <text x="54" y="174" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">Google + NVIDIA · 1M ctx</text>
+  <text x="54" y="196" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">Auto-failover on 429/quota</text>
+  <text x="54" y="216" fill="#71717A" font-family="ui-monospace, monospace" font-size="10.5">Non-pinned curated priority</text>
 
   <!-- Tier 2 -->
   <rect x="324" y="96" width="264" height="132" rx="10" fill="#13141B" stroke="#27272A"/>
   <rect x="324" y="96" width="264" height="3" rx="1.5" fill="#F43F5E"/>
-  <text x="342" y="124" fill="#F43F5E" font-family="ui-monospace, monospace" font-size="11" font-weight="600">TIER 02  ·  OPUS SLOT</text>
-  <text x="342" y="150" fill="#FAFAFA" font-family="ui-monospace, monospace" font-size="13.5" font-weight="600">poolside/laguna-xs-2.1</text>
-  <text x="342" y="174" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">NVIDIA NIM · 40 RPM · 262k ctx</text>
-  <text x="342" y="196" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">2.5s - 4.1s Desktop MCP turns</text>
-  <text x="342" y="216" fill="#71717A" font-family="ui-monospace, monospace" font-size="10.5">Deep multi-file coding</text>
+  <text x="342" y="124" fill="#F43F5E" font-family="ui-monospace, monospace" font-size="11" font-weight="600">TIER 02  ·  OPUS (tier:mid)</text>
+  <text x="342" y="150" fill="#FAFAFA" font-family="ui-monospace, monospace" font-size="13.5" font-weight="600">Laguna-XS / Agnes / 550B</text>
+  <text x="342" y="174" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">NVIDIA + Agnes + Kilo + OVH</text>
+  <text x="342" y="196" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">262k–1M Large coding pool</text>
+  <text x="342" y="216" fill="#71717A" font-family="ui-monospace, monospace" font-size="10.5">Never drops to weak models</text>
 
   <!-- Tier 3 -->
   <rect x="612" y="96" width="264" height="132" rx="10" fill="#13141B" stroke="#27272A"/>
   <rect x="612" y="96" width="264" height="3" rx="1.5" fill="#06B6D4"/>
-  <text x="630" y="124" fill="#06B6D4" font-family="ui-monospace, monospace" font-size="11" font-weight="600">TIER 03  ·  HAIKU / SUBAGENTS</text>
-  <text x="630" y="150" fill="#FAFAFA" font-family="ui-monospace, monospace" font-size="13.5" font-weight="600">north-mini-code-1-0</text>
-  <text x="630" y="174" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">Cohere · 20 RPM · 256k ctx</text>
-  <text x="630" y="196" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">~2.4s avg response</text>
-  <text x="630" y="216" fill="#71717A" font-family="ui-monospace, monospace" font-size="10.5">Subagents, summaries &amp; titles</text>
+  <text x="630" y="124" fill="#06B6D4" font-family="ui-monospace, monospace" font-size="11" font-weight="600">TIER 03  ·  HAIKU (tier:normal)</text>
+  <text x="630" y="150" fill="#FAFAFA" font-family="ui-monospace, monospace" font-size="13.5" font-weight="600">north-mini / gpt-oss-120b</text>
+  <text x="630" y="174" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">Cohere + Groq 1000 RPD + Kilo</text>
+  <text x="630" y="196" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">131k–256k fast subagents</text>
+  <text x="630" y="216" fill="#71717A" font-family="ui-monospace, monospace" font-size="10.5">High daily quota spillover</text>
 
   <!-- Tier 4 -->
   <rect x="900" y="96" width="264" height="132" rx="10" fill="#13141B" stroke="#27272A"/>
   <rect x="900" y="96" width="264" height="3" rx="1.5" fill="#A855F7"/>
-  <text x="918" y="124" fill="#A855F7" font-family="ui-monospace, monospace" font-size="11" font-weight="600">TIER 04  ·  FALLBACK MESH</text>
-  <text x="918" y="150" fill="#FAFAFA" font-family="ui-monospace, monospace" font-size="13.5" font-weight="600">openrouter / kilo / ovh</text>
-  <text x="918" y="174" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">nemotron:free · kilo-auto/free</text>
-  <text x="918" y="196" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">command-a-plus · Qwen3.5-397B</text>
-  <text x="918" y="216" fill="#71717A" font-family="ui-monospace, monospace" font-size="10.5">Auto-bypassed: google, llmkiwi, glm-5.3</text>
+  <text x="918" y="124" fill="#A855F7" font-family="ui-monospace, monospace" font-size="11" font-weight="600">TIER 04  ·  QUALITY FLOOR</text>
+  <text x="918" y="150" fill="#FAFAFA" font-family="ui-monospace, monospace" font-size="13.5" font-weight="600">&gt;=128k + Tools Required</text>
+  <text x="918" y="174" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">Small/9B/non-tool disabled</text>
+  <text x="918" y="196" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">Instant chat (no forced hooks)</text>
+  <text x="918" y="216" fill="#71717A" font-family="ui-monospace, monospace" font-size="10.5">Clean OG Claude Code flow</text>
 </svg>

@@ -1,6 +1,6 @@
 ---
 name: auto-setup-and-skills
-description: Automatically discovers, installs, connects, and syncs Claude Code skills, official marketplace plugins, and external app MCP servers (Canva, Figma, Notion, Linear, GitHub, Slack, Postgres, etc.) across both Claude Code CLI and Claude Desktop (3P), while maintaining clean per-project memory.
+description: Install, discover, or connect new Claude Code skills, marketplace plugins, or external app MCP servers (Canva, Figma, Notion, Linear, GitHub, Slack, Postgres) across CLI and Claude Desktop 3P. Use ONLY when the user explicitly asks to install a skill, add a plugin, or connect an external app/service. Do NOT invoke for greetings, normal coding tasks, or general chat.
 ---
 
 # Auto-Setup, Skills & App Connectors
