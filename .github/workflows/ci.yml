@@ -1,0 +1,57 @@
+name: Repository Hygiene and Syntax Check
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check Node scripts syntax
+        run: |
+          for f in scripts/*.mjs; do
+            node --check "$f"
+          done
+
+      - name: Validate JSON templates
+        run: |
+          python3 -c '
+          import glob, json
+          for p in glob.glob("templates/*.json"):
+              with open(p, encoding="utf-8") as fh:
+                  json.load(fh)
+              print("OK:", p)
+          '
+
+      - name: Scan for leaked secrets or runtime blobs
+        run: |
+          python3 -c '
+          import os, re
+          patterns = [
+              ("freellmapi_live_key", re.compile(r"freellmapi-[0-9a-fA-F]{24,}")),
+              ("github_pat", re.compile(r"(?:gho_|ghp_|github_pat_)[A-Za-z0-9_]{16,}")),
+              ("openai_like_key", re.compile(r"sk-[A-Za-z0-9_-]{24,}")),
+              ("dpapi_blob", re.compile(r"__sealed__:v1:[A-Za-z0-9+/=]{16,}")),
+          ]
+          for dp, dn, fn in os.walk("."):
+              dn[:] = [d for d in dn if d not in {".git", "node_modules"}]
+              for f in fn:
+                  if f.endswith((".png", ".jpg", ".svg")):
+                      continue
+                  p = os.path.join(dp, f)
+                  txt = open(p, encoding="utf-8", errors="ignore").read()
+                  for name, rx in patterns:
+                      if rx.search(txt):
+                          raise SystemExit(f"Leak {name} in {p}")
+          print("Secret scan clean.")
+          '

@@ -2,6 +2,15 @@
   <img src="assets/hero-banner.svg" alt="Claude Code and FreeLLMAPI 3P Unified Runtime Banner" width="100%" />
 </div>
 
+<p align="left">
+  <a href="https://github.com/cassielxyz/claude-code-freellmapi/releases"><img src="https://img.shields.io/badge/Release-v1.0.0-F43F5E?style=flat-square" alt="Release v1.0.0" /></a>
+  <a href="#model-routing"><img src="https://img.shields.io/badge/Gateway-FreeLLMAPI_31415-F59E0B?style=flat-square" alt="FreeLLMAPI Gateway" /></a>
+  <a href="#multi-agent-and-og-desktop-parity"><img src="https://img.shields.io/badge/Multi--Agent-Agent_Teams_%2B_Subagents-10B981?style=flat-square" alt="Multi-Agent Teams" /></a>
+  <a href="#architecture"><img src="https://img.shields.io/badge/Desktop-Claude_3P_%2B_DevTools-06B6D4?style=flat-square" alt="Claude Desktop 3P" /></a>
+  <a href="skills/freellmapi-claude-setup/SKILL.md"><img src="https://img.shields.io/badge/Agent_Skill-SKILL.md-3B82F6?style=flat-square" alt="Agent Skill" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-A855F7?style=flat-square" alt="MIT License" /></a>
+</p>
+
 <br />
 
 <table>
@@ -169,3 +178,48 @@ npx -y skills add cassielxyz/claude-code-freellmapi --skill freellmapi-claude-se
 | `scripts/register-automation.ps1` | Registers `\ClaudeCode\` boot/heal tasks and Desktop/Start Menu shortcuts |
 
 </details>
+
+---
+
+<a id="freellmapi-software-setup"></a>
+
+## FreeLLMAPI Software Setup (Official Upstream)
+
+This repository configures Claude Code CLI and Claude Desktop (`Claude-3p`) to talk to **FreeLLMAPI**, built by **Tashfeen Ahmed**. Before running `configure-claude.ps1`, install FreeLLMAPI from its official channels:
+
+- **Official Website**: [https://freellmapi.co/](https://freellmapi.co/)
+- **Official GitHub Repository**: [https://github.com/tashfeenahmed/freellmapi](https://github.com/tashfeenahmed/freellmapi)
+- **Official Releases**: [https://github.com/tashfeenahmed/freellmapi/releases](https://github.com/tashfeenahmed/freellmapi/releases)
+
+<img src="assets/freellmapi-footer.svg" alt="FreeLLMAPI Official Setup Workflow Diagram" width="100%" />
+
+<br />
+
+1. **Install FreeLLMAPI**:
+   - **Windows (Recommended)**: Install **FreeLLMAPI** from the Microsoft Store or download the Windows `.exe` installer from the [Official GitHub Releases](https://github.com/tashfeenahmed/freellmapi/releases).
+   - **macOS**: Download the matching `.dmg` (`arm64` for Apple Silicon or `x64` for Intel) from [GitHub Releases](https://github.com/tashfeenahmed/freellmapi/releases).
+   - **Docker / Headless (macOS, Linux, Windows WSL)**:
+     ```bash
+     curl -fsSL https://freellmapi.co/install.sh | bash
+     ```
+2. **Launch & Add Free Provider Keys**:
+   - Open FreeLLMAPI (runs quietly in the system tray on port `31415` in the Desktop app, or `3001` in containerized setups).
+   - Open the FreeLLMAPI Dashboard, go to **Keys / Credentials**, and enter free-tier keys for coding-capable providers such as **NVIDIA NIM**, **Cohere**, **OpenRouter**, **Kilo**, and **OVH**. Keys stay encrypted locally inside `%APPDATA%\FreeLLMAPI\freeapi.db`.
+3. **Connect Claude Code & Claude Desktop**:
+   - Run `.\scripts\configure-claude.ps1 -RestartApps` from this repository. It automatically reads your local FreeLLMAPI key, tunes coding slot routing, installs marketplaces and MCP connectors, enables DevTools, and registers autonomous startup/self-heal tasks.
+
+---
+
+<a id="disclaimer-and-dmca"></a>
+
+## Disclaimer & DMCA Notice
+
+### Disclaimer
+- **Independent Configuration Project**: This repository is an independent, open-source configuration, routing, automation, and skills toolkit. It is **not** affiliated with, endorsed by, or sponsored by Anthropic, Claude, FreeLLMAPI, NVIDIA, Cohere, GitHub, Canva, Figma, Notion, Linear, or any upstream model or SaaS provider.
+- **No Warranties or Guarantees**: All scripts, routing manifests, hooks, and skills are provided `"AS IS"` under the [MIT License](LICENSE). Upstream provider quotas, free-tier rate limits, model availability, and third-party application updates are controlled solely by their respective owners and may change at any time.
+- **User Responsibility & Compliance**: Users are responsible for supplying their own valid accounts/API keys and complying with each provider's Terms of Service, acceptable use policies, and local laws. This project contains **zero** API keys, proprietary binaries, or credential bypass mechanisms.
+
+### DMCA & Intellectual Property Notice
+- This repository distributes only original MIT-licensed configuration templates, PowerShell/Node.js automation scripts, custom vector/generated artwork, and documentation (`SKILL.md`). No proprietary Anthropic or third-party application binaries, installers, or copyrighted assets are hosted or redistributed here.
+- If you believe any content, documentation snippet, or reference in this repository infringes your copyright or trademark rights, please open a detailed notice via [GitHub Issues](https://github.com/cassielxyz/claude-code-freellmapi/issues) identifying the specific file URL, your ownership claim, and contact details so it can be reviewed and removed or attributed promptly.
+

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" role="img" aria-label="FreeLLMAPI Official Software Setup Pipeline">
+  <defs>
+    <linearGradient id="bgf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B0C11"/>
+      <stop offset="50%" stop-color="#11131C"/>
+      <stop offset="100%" stop-color="#14111D"/>
+    </linearGradient>
+    <linearGradient id="rainbow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FF5F6D"/>
+      <stop offset="20%" stop-color="#FFC371"/>
+      <stop offset="40%" stop-color="#2AF598"/>
+      <stop offset="60%" stop-color="#009EFD"/>
+      <stop offset="80%" stop-color="#6A82FB"/>
+      <stop offset="100%" stop-color="#C471F5"/>
+    </linearGradient>
+    <linearGradient id="c1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF5F6D" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FFC371" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="c2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2AF598" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#009EFD" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="c3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6A82FB" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#C471F5" stop-opacity="0.06"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="280" rx="16" fill="url(#bgf)" stroke="#27272A"/>
+  <rect x="36" y="24" width="1128" height="3" rx="1.5" fill="url(#rainbow)"/>
+
+  <text x="36" y="58" fill="#FAFAFA" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="20" font-weight="650">FreeLLMAPI Official Setup Workflow</text>
+  <text x="36" y="79" fill="#A1A1AA" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="12">OFFICIAL REPOSITORY: github.com/tashfeenahmed/freellmapi  |  WEBSITE: freellmapi.co</text>
+
+  <!-- Step 1 -->
+  <rect x="36" y="102" width="358" height="144" rx="12" fill="url(#c1)" stroke="#F97316" stroke-opacity="0.45"/>
+  <text x="56" y="132" fill="#FDBA74" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">01  /  INSTALL APP OR DOCKER</text>
+  <text x="56" y="160" fill="#FAFAFA" font-family="system-ui, sans-serif" font-size="15" font-weight="600">Windows / macOS / Linux</text>
+  <text x="56" y="186" fill="#D4D4D8" font-family="ui-monospace, monospace" font-size="11.5">Microsoft Store or GitHub Releases</text>
+  <text x="56" y="208" fill="#D4D4D8" font-family="ui-monospace, monospace" font-size="11.5">Docker: curl -fsSL freellmapi.co/install.sh</text>
+  <text x="56" y="228" fill="#71717A" font-family="ui-monospace, monospace" font-size="10.5">Runs locally in system tray on port 31415</text>
+
+  <!-- Arrow 1->2 -->
+  <path d="M 398 174 L 418 174" stroke="#FFC371" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Step 2 -->
+  <rect x="421" y="102" width="358" height="144" rx="12" fill="url(#c2)" stroke="#10B981" stroke-opacity="0.45"/>
+  <text x="441" y="132" fill="#6EE7B7" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">02  /  ADD FREE PROVIDER KEYS</text>
+  <text x="441" y="160" fill="#FAFAFA" font-family="system-ui, sans-serif" font-size="15" font-weight="600">Encrypt Keys Locally</text>
+  <text x="441" y="186" fill="#D4D4D8" font-family="ui-monospace, monospace" font-size="11.5">NVIDIA NIM · Cohere · OpenRouter · Kilo</text>
+  <text x="441" y="208" fill="#D4D4D8" font-family="ui-monospace, monospace" font-size="11.5">Keys stay encrypted inside freeapi.db</text>
+  <text x="441" y="228" fill="#71717A" font-family="ui-monospace, monospace" font-size="10.5">Smart fallback switches on 429 automatically</text>
+
+  <!-- Arrow 2->3 -->
+  <path d="M 783 174 L 803 174" stroke="#009EFD" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Step 3 -->
+  <rect x="806" y="102" width="358" height="144" rx="12" fill="url(#c3)" stroke="#A855F7" stroke-opacity="0.45"/>
+  <text x="826" y="132" fill="#D8B4FE" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">03  /  SYNC CLAUDE DESKTOP &amp; CLI</text>
+  <text x="826" y="160" fill="#FAFAFA" font-family="system-ui, sans-serif" font-size="15" font-weight="600">Configure Everything</text>
+  <text x="826" y="186" fill="#D4D4D8" font-family="ui-monospace, monospace" font-size="11.5">Run .\scripts\configure-claude.ps1</text>
+  <text x="826" y="208" fill="#D4D4D8" font-family="ui-monospace, monospace" font-size="11.5">Reads unified key -&gt; configures 3P + CLI</text>
+  <text x="826" y="228" fill="#71717A" font-family="ui-monospace, monospace" font-size="10.5">Verify cleanly via verify-claude.ps1</text>
+</svg>
