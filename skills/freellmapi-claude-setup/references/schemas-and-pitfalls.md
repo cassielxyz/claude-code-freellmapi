@@ -15,7 +15,7 @@ Therefore, `C:\Program Files\ClaudeStatusLine\claude-quota-statusline.cmd` must 
 | Feature | 3P Scope Support | Notes |
 | --- | --- | --- |
 | `</>` Code Tab (`isClaudeCodeForDesktopEnabled`, `codeModeWithSandboxEnabled`) | Yes (`3p`) | Full local sessions, worktrees, diffs, MCP tools, plugins |
-| Desktop Home & Tasks (`desktopHome`, `scheduledTasksEnabled`) | Yes (`3p`) | Replaces deprecated `coworkTabEnabled` (ignored by builds after `4.4212`) |
+| Desktop Home & Tasks (`desktopHome: "standard"`, `scheduledTasksEnabled`) | Yes (`3p`) | Enum (`"standard"`, `"simple"`, `"no-vm"`, `"off"`); replaces deprecated `coworkTabEnabled` (ignored by builds after `4.4212`) |
 | Multi-Agent Subagents & Agent Teams (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`) | Yes | Set `teammateMode: "in-process"` for Windows & Desktop parity |
 | Auto-Memory & Auto-Dream (`autoMemoryEnabled`, `autoDreamEnabled`) | Yes (`3p` Code tab) | Desktop `</>` Code sessions share `~/.claude/projects/<slug>/memory/MEMORY.md` with CLI; Cowork sessions isolate `autoMemoryHostDir` inside `Claude-3p\local-agent-mode-sessions\` |
 | Lifecycle Hooks (`SessionStart`, `PreCompact`, `SessionEnd`) | Yes | Use Windows-native Node scripts; avoid per-tool Python/Bash hook plugins |

@@ -6,7 +6,7 @@
   "inferenceStreamIdleTimeoutSec": 600,
   "modelDiscoveryEnabled": true,
   "isClaudeCodeForDesktopEnabled": true,
-  "desktopHome": true,
+  "desktopHome": "standard",
   "userPluginMarketplacesEnabled": true,
   "userPluginUploadsEnabled": true,
   "skillCreationEnabled": true,
