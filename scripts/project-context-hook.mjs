@@ -94,10 +94,11 @@ const graphFile = path.join(memDir, "knowledge-graph.jsonl");
 ensureMemoryFile(memFile, cwd);
 const git = gitSnapshot(cwd);
 
-if (eventName === "PreCompact") {
+if (eventName === "PreCompact" || eventName === "SessionEnd") {
   const now = new Date().toISOString();
+  const label = eventName === "PreCompact" ? "Pre-Compact Handoff" : "Last Session Snapshot";
   const lines = [
-    `# Pre-Compact Handoff`,
+    `# ${label}`,
     `- Captured: ${now}`,
     `- Project: \`${cwd}\``,
     git ? `- Git branch: \`${git.branch}\` (${git.dirtyCount} modified files)` : `- Git: non-git workspace`,
@@ -108,13 +109,15 @@ if (eventName === "PreCompact") {
   fs.mkdirSync(memDir, { recursive: true });
   fs.writeFileSync(handoffFile, lines.join("\n") + "\n", "utf8");
 
-  const out = {
-    hookSpecificOutput: {
-      hookEventName: "PreCompact",
-      additionalContext: `Context compaction triggered for project "${path.basename(cwd)}". Snapshot saved to ${handoffFile}. Preserve confirmed architectural decisions, active file paths, and next steps in ${memFile} and this project's memory graph (${graphFile}).`,
-    },
-  };
-  process.stdout.write(JSON.stringify(out) + "\n");
+  if (eventName === "PreCompact") {
+    const out = {
+      hookSpecificOutput: {
+        hookEventName: "PreCompact",
+        additionalContext: `Context compaction triggered for project "${path.basename(cwd)}". Snapshot saved to ${handoffFile}. Preserve confirmed architectural decisions, active file paths, and next steps in ${memFile} and this project's memory graph (${graphFile}).`,
+      },
+    };
+    process.stdout.write(JSON.stringify(out) + "\n");
+  }
   process.exit(0);
 }
 

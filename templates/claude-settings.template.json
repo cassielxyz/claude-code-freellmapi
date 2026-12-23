@@ -11,10 +11,18 @@
     "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "160000",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
     "CLAUDE_CODE_AUTO_MODE_SERVER": "0",
-    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
+    "ENABLE_TOOL_SEARCH": "true"
   },
   "model": "claude-sonnet-4-5",
+  "alwaysThinkingEnabled": true,
   "skipDangerousModePermissionPrompt": true,
+  "respectGitignore": true,
+  "enableAllProjectMcpServers": true,
+  "showClearContextOnPlanAccept": true,
+  "promptSuggestionEnabled": true,
+  "awaySummaryEnabled": true,
+  "skipWebFetchPreflight": true,
   "modelSettings": {
     "claude-opus-4-5": {
       "effortLevel": "high"
@@ -85,6 +93,16 @@
           {
             "type": "command",
             "command": "node \"${PROJECT_HOOK_SCRIPT_PATH}\" PreCompact"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PROJECT_HOOK_SCRIPT_PATH}\" SessionEnd"
           }
         ]
       }

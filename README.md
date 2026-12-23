@@ -3,7 +3,7 @@
 </div>
 
 <p align="left">
-  <a href="https://github.com/cassielxyz/claude-code-freellmapi/releases"><img src="https://img.shields.io/badge/Release-v1.0.2-F43F5E?style=flat-square" alt="Release v1.0.2" /></a>
+  <a href="https://github.com/cassielxyz/claude-code-freellmapi/releases"><img src="https://img.shields.io/badge/Release-v1.0.3-F43F5E?style=flat-square" alt="Release v1.0.3" /></a>
   <a href="#model-routing"><img src="https://img.shields.io/badge/Gateway-FreeLLMAPI_31415-F59E0B?style=flat-square" alt="FreeLLMAPI Gateway" /></a>
   <a href="#multi-agent-and-og-desktop-parity"><img src="https://img.shields.io/badge/Multi--Agent-Agent_Teams_%2B_Subagents-10B981?style=flat-square" alt="Multi-Agent Teams" /></a>
   <a href="#architecture"><img src="https://img.shields.io/badge/Desktop-Claude_3P_%2B_DevTools-06B6D4?style=flat-square" alt="Claude Desktop 3P" /></a>
@@ -30,9 +30,10 @@
         prompts (which API software/repo to connect, Turbo Mode vs. Smart Auto-Approve vs.
         Manual, routing tiering, and connectors), reads the chosen gateway's README to adapt
         configuration automatically, and wires DevTools, <code>/btw</code>, <code>/spawn</code>,
-        <code>/turbo</code>, <code>/team</code>, <code>/plan</code>, <code>/quota</code>,
+        <code>/fork</code>, <code>/handoff</code>, <code>/diff</code>, <code>/turbo</code>,
+        <code>/team</code>, <code>/plan</code>, <code>/quota</code>, specialist subagents,
         multi-agent teams, per-project memory, 20 official plugins, MCP app connectors, live
-        quota dashboards, and autonomous Windows background startup.
+        quota &amp; context-window dashboards, and autonomous Windows background startup.
       </p>
       <p>
         <a href="#quickstart">Quickstart</a> &nbsp;&middot;&nbsp;
@@ -96,8 +97,8 @@ Mapping `ANTHROPIC_MODEL` in Claude to `"auto"` breaks slot tiering, while pinni
 
 Claude Desktop 3P (`Claude-3p`) enables full local agent parity while separating third-party gateway state from Anthropic's first-party cloud (`Claude-Data`):
 
-- **Subagents & Agent Teams**: Native `Agent` background workers (`CLAUDE_CODE_SUBAGENT_MODEL=claude-haiku-4-5`) plus `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` (`teammateMode: "in-process"`) run multi-agent teams across both CLI and Desktop `</>` sessions without tmux.
-- **Turbo Mode & Missing Slash Commands**: Enables `bypassPermissions`, `skipDangerousModePermissionPrompt`, `allowUncheckedShellCommands`, and `Claude-3p` account bypass gates (`config.json`), alongside synced slash commands (`/btw`, `/spawn`, `/turbo`, `/team`, `/plan`, `/quota`) in `~/.claude/commands/`.
+- **Subagents & Agent Teams**: Native `Agent` background workers (`CLAUDE_CODE_SUBAGENT_MODEL=claude-haiku-4-5`), 4 synced specialist subagents (`architect`, `implementer`, `reviewer`, `verifier` in `agents/`), plus `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` (`teammateMode: "in-process"`) run multi-agent teams across both CLI and Desktop `</>` sessions without tmux.
+- **Turbo Mode & Community Slash Workflows**: Enables `bypassPermissions`, `skipDangerousModePermissionPrompt`, `allowUncheckedShellCommands`, `alwaysThinkingEnabled`, `respectGitignore`, `skipWebFetchPreflight`, `ENABLE_TOOL_SEARCH=true`, and `Claude-3p` account bypass gates (`config.json`), alongside synced slash commands (`/btw`, `/spawn`, `/fork`, `/handoff`, `/diff`, `/turbo`, `/team`, `/plan`, `/quota`) and `Concise Engineer` output style (`output-styles/`).
 - **Desktop Workspace Features**: `</>` Code sessions, Git worktrees, side sessions, Cowork tasks, Artifacts (`artifacts*` flags), `modelPrefer1mContext`, `defaultModelEffort: "high"`, prompt suggestions, project coordinator, and `Scheduled` tasks are all enabled.
 - **1P-Only Scope Note**: Features tied strictly to `claude.ai` cloud accounts in Anthropic's schema (`isDesktopExtensionDirectoryEnabled`, `disableConnectorSignInInApp`, cloud `claude.ai/code` VMs, and screen themes) do not run in 3P gateway mode; remote SaaS connectors use local `mcp-remote` OAuth bridges instead.
 
@@ -171,7 +172,9 @@ npx -y skills add cassielxyz/claude-code-freellmapi --skill freellmapi-claude-se
 | Path | Role |
 | :--- | :--- |
 | `assets/` | Custom SVG hero, topology diagram, routing spectrum, and prism showcase |
-| `commands/` | Integrated `/btw`, `/spawn`, `/turbo`, `/team`, `/plan`, and `/quota` slash modes |
+| `agents/` | Persistent specialist subagents (`architect`, `implementer`, `reviewer`, `verifier`) |
+| `commands/` | Integrated `/btw`, `/spawn`, `/fork`, `/handoff`, `/diff`, `/turbo`, `/team`, `/plan`, and `/quota` slash modes |
+| `output-styles/` | Selectable custom output styles (`/output-style concise-engineer`) |
 | `skills/freellmapi-claude-setup/` | Interactive agent-ready skill (gateway interview + README adaptation) and 3P schema reference |
 | `skills/auto-setup-and-skills/` | Prompt-driven skill, plugin, and connector auto-installer |
 | `templates/` | Secret-free JSON/Markdown templates and routing manifest (`freellmapi-routing.json`) |

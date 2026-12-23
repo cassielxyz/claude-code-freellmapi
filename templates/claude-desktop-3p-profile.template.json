@@ -13,6 +13,7 @@
   "autoModeEnabled": true,
   "disableBypassPermissionsMode": false,
   "allowUncheckedShellCommands": true,
+  "skipWebFetchPreflight": true,
   "promptSuggestionEnabled": true,
   "projectCoordinatorEnabled": true,
   "duetEnabled": true,

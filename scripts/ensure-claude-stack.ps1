@@ -198,7 +198,7 @@ for k, v in tpl_settings.get("env", {}).items():
     if cur_env.get(k) != v:
         cur_env[k] = v
         changed_settings = True
-for k in ("model", "alwaysThinkingEnabled", "skipDangerousModePermissionPrompt", "permissions", "extraKnownMarketplaces", "modelSettings", "statusLine", "autoMemoryEnabled", "autoDreamEnabled", "teammateMode", "fileCheckpointingEnabled", "todoFeatureEnabled", "showTurnDuration", "terminalProgressBarEnabled", "hooks"):
+for k in ("model", "alwaysThinkingEnabled", "skipDangerousModePermissionPrompt", "respectGitignore", "enableAllProjectMcpServers", "showClearContextOnPlanAccept", "promptSuggestionEnabled", "awaySummaryEnabled", "skipWebFetchPreflight", "permissions", "extraKnownMarketplaces", "modelSettings", "statusLine", "autoMemoryEnabled", "autoDreamEnabled", "teammateMode", "fileCheckpointingEnabled", "todoFeatureEnabled", "showTurnDuration", "terminalProgressBarEnabled", "hooks"):
     if k in tpl_settings and cur_settings.get(k) != tpl_settings[k]:
         cur_settings[k] = tpl_settings[k]
         changed_settings = True
@@ -419,28 +419,29 @@ if os.path.isdir(skills_root):
                 if os.path.isdir(sp_skills):
                     shutil.copytree(s_src, os.path.join(sp_skills, skill_name), dirs_exist_ok=True)
 
-# E. Sync custom slash commands (/btw, /spawn, /turbo, /team, /plan, /quota)
-cmd_src = os.path.join(repo_root, "commands")
-cmd_dst = os.path.join(claude_dir, "commands")
-if os.path.isdir(cmd_src):
-    os.makedirs(cmd_dst, exist_ok=True)
-    for fname in os.listdir(cmd_src):
-        if not fname.endswith(".md"):
-            continue
-        sp = os.path.join(cmd_src, fname)
-        dp = os.path.join(cmd_dst, fname)
-        try:
-            with open(sp, "r", encoding="utf-8") as f:
-                s_txt = f.read()
-            d_txt = None
-            if os.path.isfile(dp):
-                with open(dp, "r", encoding="utf-8") as f:
-                    d_txt = f.read()
-            if s_txt != d_txt:
-                with open(dp, "w", encoding="utf-8") as f:
-                    f.write(s_txt)
-        except Exception:
-            shutil.copy2(sp, dp)
+# E. Sync custom slash commands, specialist subagents, and output styles
+for folder_name in ("commands", "agents", "output-styles"):
+    src_dir = os.path.join(repo_root, folder_name)
+    dst_dir = os.path.join(claude_dir, folder_name)
+    if os.path.isdir(src_dir):
+        os.makedirs(dst_dir, exist_ok=True)
+        for fname in os.listdir(src_dir):
+            if not fname.endswith(".md"):
+                continue
+            sp = os.path.join(src_dir, fname)
+            dp = os.path.join(dst_dir, fname)
+            try:
+                with open(sp, "r", encoding="utf-8") as f:
+                    s_txt = f.read()
+                d_txt = None
+                if os.path.isfile(dp):
+                    with open(dp, "r", encoding="utf-8") as f:
+                        d_txt = f.read()
+                if s_txt != d_txt:
+                    with open(dp, "w", encoding="utf-8") as f:
+                        f.write(s_txt)
+            except Exception:
+                shutil.copy2(sp, dp)
 '@ | python - $repoRoot $freeDb $statusScriptPath $desktopWrapperCmd
 
 Write-Log "[ensure] Claude + FreeLLMAPI stack verified and synchronized."

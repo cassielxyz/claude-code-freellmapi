@@ -308,12 +308,16 @@ for acct in os.listdir(lam_root):
 '@ | python - $desktopCfgPath $desktopTpl $bridgePath $nmDir $projectsDir $claudeFilesDir $memoryFile $env:USERPROFILE $claude3pDir $githubBridgePath $projectMemPath
 }
 
-$cmdSrcDir = Join-Path $repoRoot "commands"
-$cmdDstDir = Join-Path $env:USERPROFILE ".claude\commands"
-if (Test-Path $cmdSrcDir) {
-  New-Item -ItemType Directory -Force -Path $cmdDstDir | Out-Null
-  Get-ChildItem $cmdSrcDir -Filter "*.md" | ForEach-Object {
-    Copy-Item $_.FullName (Join-Path $cmdDstDir $_.Name) -Force
+foreach ($pair in @(
+  @{ Src = (Join-Path $repoRoot "commands"); Dst = (Join-Path $env:USERPROFILE ".claude\commands") },
+  @{ Src = (Join-Path $repoRoot "agents"); Dst = (Join-Path $env:USERPROFILE ".claude\agents") },
+  @{ Src = (Join-Path $repoRoot "output-styles"); Dst = (Join-Path $env:USERPROFILE ".claude\output-styles") }
+)) {
+  if (Test-Path $pair.Src) {
+    New-Item -ItemType Directory -Force -Path $pair.Dst | Out-Null
+    Get-ChildItem $pair.Src -Filter "*.md" | ForEach-Object {
+      Copy-Item $_.FullName (Join-Path $pair.Dst $_.Name) -Force
+    }
   }
 }
 

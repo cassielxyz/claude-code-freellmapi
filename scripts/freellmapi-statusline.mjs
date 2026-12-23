@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -113,8 +114,32 @@ function progressBar(pct, width = 8) {
   return `[${"#".repeat(filled)}${".".repeat(width - filled)}]`;
 }
 
+function getGitInfo(input) {
+  const dir = input?.workspace?.current_dir || input?.cwd;
+  if (!dir) return "";
+  try {
+    const branch = execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
+      cwd: dir,
+      encoding: "utf8",
+      timeout: 350,
+      stdio: ["ignore", "pipe", "ignore"],
+      windowsHide: true,
+    }).trim();
+    if (!branch) return "";
+    return ` | ${C.cyan}git:${branch}${C.reset}`;
+  } catch {
+    return "";
+  }
+}
+
 function formatLine(input, snap) {
   const modelName = input?.model?.display_name || input?.model?.id || "FreeLLMAPI";
+  const ctxPct = input?.context_window?.used_percentage;
+  const ctxPart =
+    typeof ctxPct === "number" && Number.isFinite(ctxPct)
+      ? ` | Ctx:${Math.round(ctxPct)}%`
+      : "";
+  const gitPart = getGitInfo(input);
   const costUsd = input?.cost?.total_cost_usd;
   const costPart =
     typeof costUsd === "number" && Number.isFinite(costUsd)
@@ -123,7 +148,7 @@ function formatLine(input, snap) {
 
   if (!snap || !snap.online) {
     const dbExists = fs.existsSync(DB_PATH);
-    return `${C.red}FreeLLMAPI: OFFLINE${C.reset}${dbExists ? " (auto-start paused)" : ""} | Model: ${modelName}${costPart}`;
+    return `${C.red}FreeLLMAPI: OFFLINE${C.reset}${dbExists ? " (auto-start paused)" : ""} | Model: ${modelName}${ctxPart}${gitPart}${costPart}`;
   }
 
   const health = snap.health || {};
@@ -169,7 +194,7 @@ function formatLine(input, snap) {
       ? `${C.yellow}Cooldowns:${totalCooldowns}${C.reset}`
       : `${C.cyan}Cooldowns:0${C.reset}`;
 
-  return `${gwBadge} | ${C.blue}${modelName}${C.reset} | ${quotaStr} | ${coolStr} | 24h: ${req24} req/${fmtTokens(tok24)} tok${monStr}${costPart}`;
+  return `${gwBadge} | ${C.blue}${modelName}${C.reset}${ctxPart}${gitPart} | ${quotaStr} | ${coolStr} | 24h: ${req24} req/${fmtTokens(tok24)} tok${monStr}${costPart}`;
 }
 
 const input = readStdinJson();

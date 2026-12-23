@@ -116,13 +116,18 @@ $dev = Get-Content -Raw $devPath | ConvertFrom-Json
 $cfg3p = Get-Content -Raw (Join-Path $env:LOCALAPPDATA "Claude-3p\config.json") | ConvertFrom-Json
 if (-not $dev.allowDevTools) { throw "allowDevTools is not enabled" }
 if (-not $prof.allowedPluginMarketplaces) { throw "allowedPluginMarketplaces missing in 3P profile" }
-if ($settings.permissions.defaultMode -ne "bypassPermissions" -or -not $settings.skipDangerousModePermissionPrompt) { throw "CLI/Settings bypassPermissions turbo mode not enabled" }
-if ($prof.codeDefaultPermissionMode -ne "bypassPermissions" -or -not $prof.allowUncheckedShellCommands -or $prof.disableBypassPermissionsMode -ne $false) { throw "Claude-3p bypassPermissions / allowUncheckedShellCommands not enabled in profile" }
+if ($settings.permissions.defaultMode -ne "bypassPermissions" -or -not $settings.skipDangerousModePermissionPrompt -or -not $settings.alwaysThinkingEnabled -or -not $settings.respectGitignore -or -not $settings.skipWebFetchPreflight) { throw "CLI/Settings turbo/quality flags not enabled" }
+if ($prof.codeDefaultPermissionMode -ne "bypassPermissions" -or -not $prof.allowUncheckedShellCommands -or $prof.disableBypassPermissionsMode -ne $false -or -not $prof.skipWebFetchPreflight) { throw "Claude-3p bypassPermissions / allowUncheckedShellCommands / skipWebFetchPreflight not enabled in profile" }
 if (-not $cfg3p.bypassPermissionsModeEnabled) { throw "Claude-3p config.json bypassPermissionsModeEnabled not enabled" }
-foreach ($cmdName in @("btw", "spawn", "turbo", "team", "plan", "quota")) {
+foreach ($cmdName in @("btw", "spawn", "turbo", "team", "plan", "quota", "handoff", "diff", "fork")) {
   $cmdPath = Join-Path $env:USERPROFILE ".claude\commands\$cmdName.md"
   if (-not (Test-Path $cmdPath)) { throw "Missing slash command file: $cmdPath" }
 }
+foreach ($agentName in @("architect", "implementer", "reviewer", "verifier")) {
+  $agentPath = Join-Path $env:USERPROFILE ".claude\agents\$agentName.md"
+  if (-not (Test-Path $agentPath)) { throw "Missing specialist subagent file: $agentPath" }
+}
+if (-not (Test-Path (Join-Path $env:USERPROFILE ".claude\output-styles\concise-engineer.md"))) { throw "Missing output style: concise-engineer.md" }
 $logTail = Get-Content (Join-Path $env:LOCALAPPDATA "Claude-3p\logs\main.log") -Tail 450
 $discovery = $logTail | Select-String -Pattern "Model discovery:" | Select-Object -Last 1
 $apiHost = $logTail | Select-String -Pattern "inference apiHost=" | Select-Object -Last 1
@@ -140,8 +145,15 @@ Write-Host "  $cat"
 
 Write-Host "`n=== 7. Quota StatusLine, Autonomous Boot/Self-Heal, & Exclusions ==="
 $statusScript = Join-Path $repoRoot "scripts\freellmapi-statusline.mjs"
-$slSample = '{"session_id":"verify","model":{"id":"claude-sonnet-4-5","display_name":"Sonnet 4.5"},"cost":{"total_cost_usd":0.00}}' | & "C:\Program Files\nodejs\node.exe" $statusScript
-if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($slSample) -or ($slSample -notmatch "FreeLLMAPI:")) {
+$slInput = @{
+  session_id = "verify"
+  model = @{ id = "claude-sonnet-4-5"; display_name = "Sonnet 4.5" }
+  context_window = @{ used_percentage = 42 }
+  workspace = @{ current_dir = $repoRoot }
+  cost = @{ total_cost_usd = 0.00 }
+} | ConvertTo-Json -Compress
+$slSample = $slInput | & "C:\Program Files\nodejs\node.exe" $statusScript
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($slSample) -or ($slSample -notmatch "FreeLLMAPI:") -or ($slSample -notmatch "Ctx:42%")) {
   throw "StatusLine script failed: $slSample"
 }
 $slClean = $slSample -replace '\x1b\[[0-9;]*m', ''
@@ -205,7 +217,7 @@ $globalClaude = Join-Path $env:USERPROFILE ".claude\CLAUDE.md"
 if (-not (Test-Path $slugMem) -or -not (Test-Path $autoSkill) -or -not (Test-Path $globalClaude)) {
   throw "Missing project memory or auto-skill files: mem=$slugMem skill=$autoSkill claude=$globalClaude"
 }
-if (-not $settings.autoMemoryEnabled -or -not $settings.hooks.SessionStart -or -not $settings.hooks.PreCompact) {
-  throw "autoMemoryEnabled or SessionStart/PreCompact hooks missing in ~/.claude/settings.json"
+if (-not $settings.autoMemoryEnabled -or -not $settings.hooks.SessionStart -or -not $settings.hooks.PreCompact -or -not $settings.hooks.SessionEnd) {
+  throw "autoMemoryEnabled or SessionStart/PreCompact/SessionEnd hooks missing in ~/.claude/settings.json"
 }
-Write-Host "OK: SessionStart & PreCompact hooks, autoMemoryEnabled, autoDreamEnabled, per-project memory ($slugMem), and auto-setup-and-skills verified."
+Write-Host "OK: SessionStart, PreCompact & SessionEnd hooks, autoMemoryEnabled, autoDreamEnabled, per-project memory ($slugMem), specialist agents, output style, and auto-setup-and-skills verified."

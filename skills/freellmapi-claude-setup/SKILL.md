@@ -32,8 +32,8 @@ Ask the user these 4 onboarding questions (in 1–2 grouped calls):
    - **`Fixed Primary Model / Custom Gateway Mapping`** — Maps slots directly according to the user's chosen model IDs or custom gateway README.
 4. **Workspace Features, Slash Modes & Connectors Bundle** *(multi-select)*:
    - **`Claude Desktop 3P + DevTools + Agent Teams (Recommended)`** — Configures isolated `%LOCALAPPDATA%\Claude-3p`, `allowDevTools`, `teammateMode: "in-process"`, `promptSuggestionEnabled`, `projectCoordinatorEnabled`, and `duetEnabled`.
-   - **`Integrated Slash Modes (/btw, /spawn, /turbo, /team, /plan, /quota)`** — Installs explicit slash commands into `~/.claude/commands/` so `/` autocomplete exposes all missing CLI & Desktop workflow modes cleanly.
-   - **`Per-Project Memory & Node Hooks`** — Enables `autoMemoryEnabled`, `autoDreamEnabled`, fast `SessionStart`/`PreCompact` Node hooks, and isolated per-project `knowledge-graph.jsonl`.
+   - **`Integrated Slash Modes & Specialist Subagents`** — Installs explicit slash commands (`/btw`, `/spawn`, `/fork`, `/handoff`, `/diff`, `/turbo`, `/team`, `/plan`, `/quota`), custom subagents (`architect`, `implementer`, `reviewer`, `verifier`), and `Concise Engineer` output style cleanly.
+   - **`Per-Project Memory & Node Hooks`** — Enables `autoMemoryEnabled`, `autoDreamEnabled`, fast `SessionStart`/`PreCompact`/`SessionEnd` Node hooks, and isolated per-project `knowledge-graph.jsonl`.
    - **`Live Quota UI & Status Bar`** — Configures `quota_screen` MCP App UI + CLI `statusLine` + optional `C:\Program Files\ClaudeStatusLine` Desktop bar.
    - **`Autonomous Background Boot & Self-Heal Tasks`** — Registers hidden Windows logon/10-minute drift-repair Scheduled Tasks (`\ClaudeCode\*`).
    - **`SaaS & Repo Connectors (GitHub / Canva / Figma / Notion / Linear)`** — Configures `github-mcp-bridge.mjs` and prompts which OAuth services to wire via `connect-service.ps1`.
@@ -85,7 +85,8 @@ Populate `~/.claude/settings.json` from `templates/claude-settings.template.json
    - `ANTHROPIC_API_KEY` & `ANTHROPIC_AUTH_TOKEN` = FreeLLMAPI `unified_api_key`
    - `ANTHROPIC_MODEL = "claude-sonnet-4-5"`, `ANTHROPIC_DEFAULT_OPUS_MODEL = "claude-opus-4-5"`, `ANTHROPIC_DEFAULT_SONNET_MODEL = "claude-sonnet-4-5"`, `ANTHROPIC_DEFAULT_HAIKU_MODEL = "claude-haiku-4-5"`
    - `CLAUDE_CODE_SUBAGENT_MODEL = "claude-haiku-4-5"`
-   - `CLAUDE_CODE_AUTO_COMPACT_WINDOW = "160000"`, `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY = "1"`, `CLAUDE_CODE_AUTO_MODE_SERVER = "0"`
+   - `CLAUDE_CODE_AUTO_COMPACT_WINDOW = "160000"`, `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY = "1"`, `CLAUDE_CODE_AUTO_MODE_SERVER = "0"`, `ENABLE_TOOL_SEARCH = "true"` (defers large MCP schemas on gateway sessions to avoid token bloat).
+   - Top-level quality & responsiveness flags: `"alwaysThinkingEnabled": true`, `"respectGitignore": true`, `"enableAllProjectMcpServers": true`, `"showClearContextOnPlanAccept": true`, `"promptSuggestionEnabled": true`, `"awaySummaryEnabled": true`, `"skipWebFetchPreflight": true`.
 2. **Multi-Agent Support (`Agent` Subagents + Agent Teams)**:
    - Set `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = "1"` in `env`.
    - Set `"teammateMode": "in-process"` at top level (runs parallel lead/teammate swarms inside Windows terminals and Desktop Code sessions without needing `tmux`).
@@ -96,11 +97,11 @@ Populate `~/.claude/settings.json` from `templates/claude-settings.template.json
      - `SessionStart` ensures `MEMORY.md`, inspects git branch/dirty tree, and injects a concise `<project-memory>` summary via `hookSpecificOutput.additionalContext`.
      - `PreCompact` writes a timestamped `precompact-handoff.md` snapshot before history truncation.
    - Route the `memory` MCP server through `scripts/project-memory-mcp.mjs`, which binds `MEMORY_FILE_PATH` dynamically to `~/.claude/projects/<encoded-cwd>/memory/knowledge-graph.jsonl` so every project keeps an isolated graph.
-4. **Live Quota Status Line**:
-   - Set `"statusLine": { "type": "command", "command": "node \".../scripts/freellmapi-statusline.mjs\"" }` reading `/mcp` `quota_outlook`, `provider_health`, and `usage_summary` (with 8s cache).
-5. **Permission Mode & Integrated Slash Commands (`commands/` -> `~/.claude/commands/`)**:
+4. **Live Quota, Context Window & Git Status Line**:
+   - Set `"statusLine": { "type": "command", "command": "node \".../scripts/freellmapi-statusline.mjs\"" }` reading `/mcp` `quota_outlook`, `provider_health`, `usage_summary`, live `context_window.used_percentage` (`Ctx XX%`), and active `git` branch.
+5. **Permission Mode, Slash Commands, Specialist Subagents & Output Styles**:
    - If **Turbo Mode** was chosen in Step 0, set `"skipDangerousModePermissionPrompt": true` and `"permissions": { "defaultMode": "bypassPermissions" }` in `~/.claude/settings.json` (or `"acceptEdits"` + scoped `"allow"` rules / `"default"` if chosen).
-   - Sync `commands/{btw,spawn,turbo,team,plan,quota}.md` into `~/.claude/commands/` so both CLI and Claude Desktop `</>` Code tab expose `/btw`, `/spawn`, `/turbo`, `/team`, `/plan`, and `/quota` in `/` autocomplete without firing on casual chat messages.
+   - Sync `commands/{btw,spawn,fork,handoff,diff,turbo,team,plan,quota}.md` -> `~/.claude/commands/`, `agents/{architect,implementer,reviewer,verifier}.md` -> `~/.claude/agents/`, and `output-styles/concise-engineer.md` -> `~/.claude/output-styles/`.
 
 ---
 
@@ -168,5 +169,5 @@ Confirm all checks pass (`ExitCode = 0`):
 - `claude -p` executes real `Read` + `Bash` tool calls with zero `[claude-code:unrecognized_model]` warnings.
 - `Claude-3p\logs\main.log` shows `allowDevTools`, `ConfigHealth`, model discovery, and `[LocalPluginsReader]` finding all installed plugins.
 - If **Turbo Mode** was selected, confirm `bypassPermissionsModeEnabled` + `bypassPermissionsGateByAccount` in `Claude-3p\config.json`, `allowUncheckedShellCommands: true` + `disableBypassPermissionsMode: false` in `configLibrary`, and `permissions.defaultMode: "bypassPermissions"` + `skipDangerousModePermissionPrompt: true` in `~/.claude/settings.json`.
-- `~/.claude/commands/{btw,spawn,turbo,team,plan,quota}.md` exist and register cleanly in `slash_commands`.
-- `SessionStart` and `PreCompact` hooks emit valid `hookSpecificOutput` JSON.
+- `~/.claude/commands/{btw,spawn,fork,handoff,diff,turbo,team,plan,quota}.md`, `~/.claude/agents/{architect,implementer,reviewer,verifier}.md`, and `~/.claude/output-styles/concise-engineer.md` exist and register cleanly.
+- `SessionStart`, `PreCompact`, and `SessionEnd` hooks run cleanly with valid JSON / handoff output.
