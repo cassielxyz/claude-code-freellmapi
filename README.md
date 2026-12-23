@@ -3,7 +3,7 @@
 </div>
 
 <p align="left">
-  <a href="https://github.com/cassielxyz/claude-code-freellmapi/releases"><img src="https://img.shields.io/badge/Release-v1.0.1-F43F5E?style=flat-square" alt="Release v1.0.1" /></a>
+  <a href="https://github.com/cassielxyz/claude-code-freellmapi/releases"><img src="https://img.shields.io/badge/Release-v1.0.2-F43F5E?style=flat-square" alt="Release v1.0.2" /></a>
   <a href="#model-routing"><img src="https://img.shields.io/badge/Gateway-FreeLLMAPI_31415-F59E0B?style=flat-square" alt="FreeLLMAPI Gateway" /></a>
   <a href="#multi-agent-and-og-desktop-parity"><img src="https://img.shields.io/badge/Multi--Agent-Agent_Teams_%2B_Subagents-10B981?style=flat-square" alt="Multi-Agent Teams" /></a>
   <a href="#architecture"><img src="https://img.shields.io/badge/Desktop-Claude_3P_%2B_DevTools-06B6D4?style=flat-square" alt="Claude Desktop 3P" /></a>
