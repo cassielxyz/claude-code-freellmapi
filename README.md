@@ -18,17 +18,21 @@
     <td width="58%" valign="top">
       <h2>Zero-Cost Claude Desktop &amp; Claude Code Setup Skill for FreeLLMAPI</h2>
       <p>
-        This project is both a complete automated setup toolkit and an installable
+        This project is both a complete automated setup toolkit and an interactive
         <strong>AI Agent Skill</strong> (<code>SKILL.md</code>) for running the full
         <strong>Claude Desktop</strong> and <strong>Claude Code</strong> workspace at
-        <strong>zero subscription cost</strong> using <strong>FreeLLMAPI</strong> and free-tier
+        <strong>zero subscription cost</strong> using <strong>FreeLLMAPI</strong> or
+        any compatible gateway (such as <strong>Universal Bridge</strong>) with free-tier
         provider keys (Gemini, NVIDIA NIM, Cohere, OpenRouter, Kilo, Agnes, OVH, Groq).
       </p>
       <p>
-        Any AI coding agent can read the skill to configure DevTools, multi-agent teams,
-        isolated per-project memory, 20 official plugins, MCP app connectors (GitHub, Canva, Figma,
-        Notion, Linear), live quota progress screens, smart multi-provider coding failover
-        without weak fallback models, and autonomous Windows background startup.
+        When invoked, the skill interviews you using your agent's built-in recommendation
+        prompts (which API software/repo to connect, Turbo Mode vs. Smart Auto-Approve vs.
+        Manual, routing tiering, and connectors), reads the chosen gateway's README to adapt
+        configuration automatically, and wires DevTools, <code>/btw</code>, <code>/spawn</code>,
+        <code>/turbo</code>, <code>/team</code>, <code>/plan</code>, <code>/quota</code>,
+        multi-agent teams, per-project memory, 20 official plugins, MCP app connectors, live
+        quota dashboards, and autonomous Windows background startup.
       </p>
       <p>
         <a href="#quickstart">Quickstart</a> &nbsp;&middot;&nbsp;
@@ -93,7 +97,8 @@ Mapping `ANTHROPIC_MODEL` in Claude to `"auto"` breaks slot tiering, while pinni
 Claude Desktop 3P (`Claude-3p`) enables full local agent parity while separating third-party gateway state from Anthropic's first-party cloud (`Claude-Data`):
 
 - **Subagents & Agent Teams**: Native `Agent` background workers (`CLAUDE_CODE_SUBAGENT_MODEL=claude-haiku-4-5`) plus `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` (`teammateMode: "in-process"`) run multi-agent teams across both CLI and Desktop `</>` sessions without tmux.
-- **Desktop Workspace Features**: `</>` Code sessions, Git worktrees, side sessions, Cowork tasks, Artifacts (`artifacts*` flags), `modelPrefer1mContext`, `defaultModelEffort: "high"`, and `Scheduled` tasks are all enabled.
+- **Turbo Mode & Missing Slash Commands**: Enables `bypassPermissions`, `skipDangerousModePermissionPrompt`, `allowUncheckedShellCommands`, and `Claude-3p` account bypass gates (`config.json`), alongside synced slash commands (`/btw`, `/spawn`, `/turbo`, `/team`, `/plan`, `/quota`) in `~/.claude/commands/`.
+- **Desktop Workspace Features**: `</>` Code sessions, Git worktrees, side sessions, Cowork tasks, Artifacts (`artifacts*` flags), `modelPrefer1mContext`, `defaultModelEffort: "high"`, prompt suggestions, project coordinator, and `Scheduled` tasks are all enabled.
 - **1P-Only Scope Note**: Features tied strictly to `claude.ai` cloud accounts in Anthropic's schema (`isDesktopExtensionDirectoryEnabled`, `disableConnectorSignInInApp`, cloud `claude.ai/code` VMs, and screen themes) do not run in 3P gateway mode; remote SaaS connectors use local `mcp-remote` OAuth bridges instead.
 
 ---
@@ -166,7 +171,8 @@ npx -y skills add cassielxyz/claude-code-freellmapi --skill freellmapi-claude-se
 | Path | Role |
 | :--- | :--- |
 | `assets/` | Custom SVG hero, topology diagram, routing spectrum, and prism showcase |
-| `skills/freellmapi-claude-setup/` | Agent-ready implementation skill and Windows/3P schema reference |
+| `commands/` | Integrated `/btw`, `/spawn`, `/turbo`, `/team`, `/plan`, and `/quota` slash modes |
+| `skills/freellmapi-claude-setup/` | Interactive agent-ready skill (gateway interview + README adaptation) and 3P schema reference |
 | `skills/auto-setup-and-skills/` | Prompt-driven skill, plugin, and connector auto-installer |
 | `templates/` | Secret-free JSON/Markdown templates and routing manifest (`freellmapi-routing.json`) |
 | `scripts/configure-claude.ps1` | Full idempotent setup for FreeLLMAPI, CLI, Desktop 3P, plugins, and tasks |

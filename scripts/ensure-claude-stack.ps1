@@ -198,7 +198,7 @@ for k, v in tpl_settings.get("env", {}).items():
     if cur_env.get(k) != v:
         cur_env[k] = v
         changed_settings = True
-for k in ("model", "alwaysThinkingEnabled", "skipDangerousModePermissionPrompt", "extraKnownMarketplaces", "modelSettings", "statusLine", "autoMemoryEnabled", "autoDreamEnabled", "teammateMode", "fileCheckpointingEnabled", "todoFeatureEnabled", "showTurnDuration", "terminalProgressBarEnabled", "hooks"):
+for k in ("model", "alwaysThinkingEnabled", "skipDangerousModePermissionPrompt", "permissions", "extraKnownMarketplaces", "modelSettings", "statusLine", "autoMemoryEnabled", "autoDreamEnabled", "teammateMode", "fileCheckpointingEnabled", "todoFeatureEnabled", "showTurnDuration", "terminalProgressBarEnabled", "hooks"):
     if k in tpl_settings and cur_settings.get(k) != tpl_settings[k]:
         cur_settings[k] = tpl_settings[k]
         changed_settings = True
@@ -240,6 +240,34 @@ if cj_changed:
 # C. Claude Desktop 3P (~AppData\Local\Claude-3p)
 claude3p = os.path.join(local_app, "Claude-3p")
 if os.path.isdir(claude3p):
+    # C0. Keep Turbo / Bypass permissions unlocked for Desktop Code sessions
+    cfg_path = os.path.join(claude3p, "config.json")
+    cur_cfg = load_json(cfg_path, {})
+    if isinstance(cur_cfg, dict):
+        accts = set()
+        if isinstance(cur_cfg.get("lastKnownAccountUuid"), str) and cur_cfg["lastKnownAccountUuid"].strip():
+            accts.add(cur_cfg["lastKnownAccountUuid"].strip())
+        sess_root = os.path.join(claude3p, "claude-code-sessions")
+        if os.path.isdir(sess_root):
+            for d in os.listdir(sess_root):
+                if len(d) >= 32 and "-" in d and os.path.isdir(os.path.join(sess_root, d)):
+                    accts.add(d)
+        cfg_changed = False
+        if cur_cfg.get("bypassPermissionsModeEnabled") is not True:
+            cur_cfg["bypassPermissionsModeEnabled"] = True
+            cfg_changed = True
+        opt_in = cur_cfg.setdefault("bypassPermissionsOptInByAccount", {})
+        gate = cur_cfg.setdefault("bypassPermissionsGateByAccount", {})
+        for a in accts:
+            if opt_in.get(a) is not True:
+                opt_in[a] = True
+                cfg_changed = True
+            if gate.get(a) is not True:
+                gate[a] = True
+                cfg_changed = True
+        if cfg_changed:
+            write_if_changed(cfg_path, cur_cfg)
+
     # C1. Always keep DevTools enabled
     dev_path = os.path.join(claude3p, "developer_settings.json")
     cur_dev = load_json(dev_path, {})
@@ -390,6 +418,29 @@ if os.path.isdir(skills_root):
                 sp_skills = os.path.join(sp_root, org_dir, "skills")
                 if os.path.isdir(sp_skills):
                     shutil.copytree(s_src, os.path.join(sp_skills, skill_name), dirs_exist_ok=True)
+
+# E. Sync custom slash commands (/btw, /spawn, /turbo, /team, /plan, /quota)
+cmd_src = os.path.join(repo_root, "commands")
+cmd_dst = os.path.join(claude_dir, "commands")
+if os.path.isdir(cmd_src):
+    os.makedirs(cmd_dst, exist_ok=True)
+    for fname in os.listdir(cmd_src):
+        if not fname.endswith(".md"):
+            continue
+        sp = os.path.join(cmd_src, fname)
+        dp = os.path.join(cmd_dst, fname)
+        try:
+            with open(sp, "r", encoding="utf-8") as f:
+                s_txt = f.read()
+            d_txt = None
+            if os.path.isfile(dp):
+                with open(dp, "r", encoding="utf-8") as f:
+                    d_txt = f.read()
+            if s_txt != d_txt:
+                with open(dp, "w", encoding="utf-8") as f:
+                    f.write(s_txt)
+        except Exception:
+            shutil.copy2(sp, dp)
 '@ | python - $repoRoot $freeDb $statusScriptPath $desktopWrapperCmd
 
 Write-Log "[ensure] Claude + FreeLLMAPI stack verified and synchronized."

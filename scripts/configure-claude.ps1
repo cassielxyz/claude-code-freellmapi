@@ -182,6 +182,34 @@ $profileTpl = Join-Path $repoRoot "templates\claude-desktop-3p-profile.template.
 if (Test-Path $claude3pDir) {
   Set-Content -Path (Join-Path $claude3pDir "developer_settings.json") -Value '{"allowDevTools":true}' -Encoding UTF8
 
+  $cfgJsonPath = Join-Path $claude3pDir "config.json"
+  if (Test-Path $cfgJsonPath) {
+    Copy-Item $cfgJsonPath "$cfgJsonPath.bak.$ts" -Force
+  }
+  @'
+import json, os, sys
+cfg_path, sess_root = sys.argv[1], sys.argv[2]
+cfg = {}
+if os.path.exists(cfg_path):
+    with open(cfg_path, "r", encoding="utf-8") as f:
+        cfg = json.load(f)
+accts = set()
+if isinstance(cfg.get("lastKnownAccountUuid"), str) and cfg["lastKnownAccountUuid"].strip():
+    accts.add(cfg["lastKnownAccountUuid"].strip())
+if os.path.isdir(sess_root):
+    for d in os.listdir(sess_root):
+        if len(d) >= 32 and "-" in d and os.path.isdir(os.path.join(sess_root, d)):
+            accts.add(d)
+cfg["bypassPermissionsModeEnabled"] = True
+opt_in = cfg.setdefault("bypassPermissionsOptInByAccount", {})
+gate = cfg.setdefault("bypassPermissionsGateByAccount", {})
+for a in accts:
+    opt_in[a] = True
+    gate[a] = True
+with open(cfg_path, "w", encoding="utf-8") as f:
+    json.dump(cfg, f, indent=2)
+'@ | python - $cfgJsonPath (Join-Path $claude3pDir "claude-code-sessions")
+
   $metaPath = Join-Path $claude3pDir "configLibrary\_meta.json"
   if (Test-Path $metaPath) {
     $appliedId = (Get-Content -Raw $metaPath | ConvertFrom-Json).appliedId
@@ -278,6 +306,15 @@ for acct in os.listdir(lam_root):
         with open(cs_path, "w", encoding="utf-8") as f:
             json.dump(cs, f, indent=2)
 '@ | python - $desktopCfgPath $desktopTpl $bridgePath $nmDir $projectsDir $claudeFilesDir $memoryFile $env:USERPROFILE $claude3pDir $githubBridgePath $projectMemPath
+}
+
+$cmdSrcDir = Join-Path $repoRoot "commands"
+$cmdDstDir = Join-Path $env:USERPROFILE ".claude\commands"
+if (Test-Path $cmdSrcDir) {
+  New-Item -ItemType Directory -Force -Path $cmdDstDir | Out-Null
+  Get-ChildItem $cmdSrcDir -Filter "*.md" | ForEach-Object {
+    Copy-Item $_.FullName (Join-Path $cmdDstDir $_.Name) -Force
+  }
 }
 
 & (Join-Path $PSScriptRoot "register-automation.ps1")

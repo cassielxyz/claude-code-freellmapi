@@ -113,8 +113,16 @@ $devPath = Join-Path $env:LOCALAPPDATA "Claude-3p\developer_settings.json"
 $dcfg = Get-Content -Raw $desktopCfgPath | ConvertFrom-Json
 $prof = Get-Content -Raw $profilePath | ConvertFrom-Json
 $dev = Get-Content -Raw $devPath | ConvertFrom-Json
+$cfg3p = Get-Content -Raw (Join-Path $env:LOCALAPPDATA "Claude-3p\config.json") | ConvertFrom-Json
 if (-not $dev.allowDevTools) { throw "allowDevTools is not enabled" }
 if (-not $prof.allowedPluginMarketplaces) { throw "allowedPluginMarketplaces missing in 3P profile" }
+if ($settings.permissions.defaultMode -ne "bypassPermissions" -or -not $settings.skipDangerousModePermissionPrompt) { throw "CLI/Settings bypassPermissions turbo mode not enabled" }
+if ($prof.codeDefaultPermissionMode -ne "bypassPermissions" -or -not $prof.allowUncheckedShellCommands -or $prof.disableBypassPermissionsMode -ne $false) { throw "Claude-3p bypassPermissions / allowUncheckedShellCommands not enabled in profile" }
+if (-not $cfg3p.bypassPermissionsModeEnabled) { throw "Claude-3p config.json bypassPermissionsModeEnabled not enabled" }
+foreach ($cmdName in @("btw", "spawn", "turbo", "team", "plan", "quota")) {
+  $cmdPath = Join-Path $env:USERPROFILE ".claude\commands\$cmdName.md"
+  if (-not (Test-Path $cmdPath)) { throw "Missing slash command file: $cmdPath" }
+}
 $logTail = Get-Content (Join-Path $env:LOCALAPPDATA "Claude-3p\logs\main.log") -Tail 450
 $discovery = $logTail | Select-String -Pattern "Model discovery:" | Select-Object -Last 1
 $apiHost = $logTail | Select-String -Pattern "inference apiHost=" | Select-Object -Last 1
