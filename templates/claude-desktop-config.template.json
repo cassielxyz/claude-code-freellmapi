@@ -1,0 +1,53 @@
+{
+  "deploymentMode": "3p",
+  "mcpServers": {
+    "freellmapi": {
+      "command": "node",
+      "args": [
+        "${BRIDGE_SCRIPT_PATH}"
+      ],
+      "env": {
+        "FREELLMAPI_MCP_URL": "http://127.0.0.1:31415/mcp"
+      }
+    },
+    "filesystem": {
+      "command": "node",
+      "args": [
+        "${MCP_SERVERS_DIR}/@modelcontextprotocol/server-filesystem/dist/index.js",
+        "${PROJECTS_DIR}",
+        "${CLAUDE_FILES_DIR}"
+      ]
+    },
+    "github": {
+      "command": "node",
+      "args": [
+        "${GITHUB_BRIDGE_SCRIPT_PATH}"
+      ]
+    },
+    "memory": {
+      "command": "node",
+      "args": [
+        "${PROJECT_MEMORY_SCRIPT_PATH}"
+      ]
+    },
+    "sequential-thinking": {
+      "command": "node",
+      "args": [
+        "${MCP_SERVERS_DIR}/@modelcontextprotocol/server-sequential-thinking/dist/index.js"
+      ]
+    },
+    "context7": {
+      "command": "node",
+      "args": [
+        "${MCP_SERVERS_DIR}/@upstash/context7-mcp/dist/index.js"
+      ]
+    },
+    "playwright": {
+      "command": "node",
+      "args": [
+        "${MCP_SERVERS_DIR}/@playwright/mcp/cli.js",
+        "--headless"
+      ]
+    }
+  }
+}

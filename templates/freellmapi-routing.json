@@ -1,0 +1,33 @@
+{
+  "settings": {
+    "expose_cc_discovery_aliases": "1",
+    "enable_mcp": "1",
+    "anthropic_model_map": {
+      "default": "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "opus": "poolside/laguna-xs-2.1",
+      "sonnet": "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "haiku": "north-mini-code-1-0"
+    }
+  },
+  "disabledPlatforms": [
+    "google",
+    "llmkiwi"
+  ],
+  "deprioritizedPlatforms": [
+    "aihorde",
+    "groq",
+    "typhoon"
+  ],
+  "priorityChain": [
+    { "priority": 1, "platform": "nvidia", "model_id": "nvidia/nemotron-3.5-lightning-30b-a3b", "context_window": 1000000 },
+    { "priority": 2, "platform": "nvidia", "model_id": "poolside/laguna-xs-2.1", "context_window": 262144 },
+    { "priority": 3, "platform": "openrouter", "model_id": "nvidia/nemotron-3.5-lightning:free", "context_window": 1048576 },
+    { "priority": 4, "platform": "cohere", "model_id": "north-mini-code-1-0", "context_window": 256000 },
+    { "priority": 5, "platform": "kilo", "model_id": "kilo-auto/free", "context_window": 256000 },
+    { "priority": 6, "platform": "kilo", "model_id": "nvidia/nemotron-3.5-lightning:free", "context_window": 1048576 },
+    { "priority": 7, "platform": "cohere", "model_id": "command-a-plus-05-2026", "context_window": 131072 },
+    { "priority": 8, "platform": "cohere", "model_id": "command-a-reasoning-08-2025", "context_window": 256000 },
+    { "priority": 9, "platform": "ovh", "model_id": "Qwen3.5-397B-A17B", "context_window": 262144 },
+    { "priority": 10, "platform": "cohere", "model_id": "command-a-03-2025", "context_window": 131072 }
+  ]
+}

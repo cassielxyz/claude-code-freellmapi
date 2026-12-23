@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="1200" height="500" role="img" aria-label="Claude Code Desktop 3P System Architecture">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#09090B"/>
+      <stop offset="100%" stop-color="#0F1117"/>
+    </linearGradient>
+    <linearGradient id="ray1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F43F5E"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="ray2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <linearGradient id="ray3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="500" rx="16" fill="url(#bg2)" stroke="#27272A"/>
+
+  <!-- Header -->
+  <text x="40" y="44" fill="#71717A" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" letter-spacing="1.8">SYSTEM TOPOLOGY</text>
+  <text x="40" y="72" fill="#FAFAFA" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="600">Unified Gateway, Multi-Agent Teams, Project Memory &amp; Connectors</text>
+  <line x1="40" y1="90" x2="1160" y2="90" stroke="#27272A"/>
+
+  <!-- Column 1: Clients -->
+  <rect x="40" y="114" width="290" height="162" rx="12" fill="#121318" stroke="#27272A"/>
+  <rect x="40" y="114" width="4" height="162" rx="2" fill="#3B82F6"/>
+  <text x="62" y="144" fill="#FAFAFA" font-family="system-ui, sans-serif" font-size="16" font-weight="600">Claude Desktop (Claude-3p)</text>
+  <text x="62" y="168" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="12">allowDevTools + developerMode</text>
+  <text x="62" y="192" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="12">Code Tab &lt;/&gt; + Cowork + Artifacts</text>
+  <text x="62" y="216" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="12">cowork_plugins (3 marketplaces)</text>
+  <text x="62" y="240" fill="#06B6D4" font-family="ui-monospace, monospace" font-size="12">sessionStatusLine + Pricing</text>
+  <text x="62" y="260" fill="#71717A" font-family="ui-monospace, monospace" font-size="11">1P Claude-Data preserved untouched</text>
+
+  <rect x="40" y="296" width="290" height="164" rx="12" fill="#121318" stroke="#27272A"/>
+  <rect x="40" y="296" width="4" height="164" rx="2" fill="#10B981"/>
+  <text x="62" y="326" fill="#FAFAFA" font-family="system-ui, sans-serif" font-size="16" font-weight="600">Claude Code CLI + Multi-Agent</text>
+  <text x="62" y="350" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="12">AGENT_TEAMS=1 (in-process)</text>
+  <text x="62" y="374" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="12">Subagents -&gt; haiku-4-5 slot</text>
+  <text x="62" y="398" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="12">Worktree + Background Agents</text>
+  <text x="62" y="422" fill="#10B981" font-family="ui-monospace, monospace" font-size="12">Live Quota statusLine (8s TTL)</text>
+  <text x="62" y="444" fill="#71717A" font-family="ui-monospace, monospace" font-size="11">Shared settings, skills &amp; hooks</text>
+
+  <!-- Connectors Left -> Center -->
+  <path d="M 330 195 C 375 195, 375 248, 420 248" fill="none" stroke="url(#ray2)" stroke-width="2"/>
+  <path d="M 330 378 C 375 378, 375 316, 420 316" fill="none" stroke="url(#ray3)" stroke-width="2"/>
+
+  <!-- Column 2: FreeLLMAPI Router -->
+  <rect x="420" y="114" width="350" height="346" rx="14" fill="#14151C" stroke="#3F3F46"/>
+  <text x="444" y="146" fill="#FAFAFA" font-family="system-ui, sans-serif" font-size="18" font-weight="650">FreeLLMAPI Router</text>
+  <text x="444" y="168" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="12">http://127.0.0.1:31415  (/v1/messages + /mcp)</text>
+  <line x1="444" y1="184" x2="746" y2="184" stroke="#27272A"/>
+
+  <!-- Routing pills inside center box -->
+  <rect x="444" y="200" width="302" height="52" rx="8" fill="#0D0E12" stroke="#27272A"/>
+  <circle cx="462" cy="226" r="5" fill="#F43F5E"/>
+  <text x="478" y="222" fill="#FAFAFA" font-family="ui-monospace, monospace" font-size="12" font-weight="600">claude-opus-4-5</text>
+  <text x="478" y="240" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11">nvidia / poolside/laguna-xs-2.1 (40 RPM)</text>
+
+  <rect x="444" y="264" width="302" height="52" rx="8" fill="#0D0E12" stroke="#27272A"/>
+  <circle cx="462" cy="290" r="5" fill="#10B981"/>
+  <text x="478" y="286" fill="#FAFAFA" font-family="ui-monospace, monospace" font-size="12" font-weight="600">claude-sonnet-4-5 (Default)</text>
+  <text x="478" y="304" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11">nvidia / nemotron-3.5-lightning (1M ctx)</text>
+
+  <rect x="444" y="328" width="302" height="52" rx="8" fill="#0D0E12" stroke="#27272A"/>
+  <circle cx="462" cy="354" r="5" fill="#06B6D4"/>
+  <text x="478" y="350" fill="#FAFAFA" font-family="ui-monospace, monospace" font-size="12" font-weight="600">claude-haiku-4-5 (Subagents)</text>
+  <text x="478" y="368" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11">cohere / north-mini-code-1-0 (256k ctx)</text>
+
+  <rect x="444" y="394" width="302" height="46" rx="8" fill="#0D0E12" stroke="#27272A"/>
+  <text x="460" y="414" fill="#F59E0B" font-family="ui-monospace, monospace" font-size="11" font-weight="600">GUARDS: Discovery Aliases ON | Google/LLMKiwi OFF</text>
+  <text x="460" y="430" fill="#71717A" font-family="ui-monospace, monospace" font-size="11">10-step Verified Tool Fallback + Cooldown Heal</text>
+
+  <!-- Connectors Center -> Right -->
+  <path d="M 770 212 C 815 212, 815 170, 860 170" fill="none" stroke="url(#ray1)" stroke-width="2"/>
+  <path d="M 770 288 C 815 288, 815 304, 860 304" fill="none" stroke="url(#ray2)" stroke-width="2"/>
+  <path d="M 770 380 C 815 380, 815 415, 860 415" fill="none" stroke="url(#ray3)" stroke-width="2"/>
+
+  <!-- Column 3: Memory, Connectors, Automation -->
+  <rect x="860" y="114" width="300" height="114" rx="12" fill="#121318" stroke="#27272A"/>
+  <rect x="860" y="114" width="4" height="114" rx="2" fill="#F59E0B"/>
+  <text x="882" y="142" fill="#FAFAFA" font-family="system-ui, sans-serif" font-size="15" font-weight="600">Per-Project Context Memory</text>
+  <text x="882" y="166" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">autoMemory + autoDream ENABLED</text>
+  <text x="882" y="186" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">SessionStart + PreCompact hooks</text>
+  <text x="882" y="206" fill="#F59E0B" font-family="ui-monospace, monospace" font-size="11.5">Isolated graph per cwd slug</text>
+
+  <rect x="860" y="242" width="300" height="116" rx="12" fill="#121318" stroke="#27272A"/>
+  <rect x="860" y="242" width="4" height="116" rx="2" fill="#06B6D4"/>
+  <text x="882" y="270" fill="#FAFAFA" font-family="system-ui, sans-serif" font-size="15" font-weight="600">MCP Connectors &amp; Auto-Skills</text>
+  <text x="882" y="294" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">freellmapi · github · context7</text>
+  <text x="882" y="314" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">playwright · filesystem · memory</text>
+  <text x="882" y="334" fill="#06B6D4" font-family="ui-monospace, monospace" font-size="11.5">Canva / Figma / Notion (connect)</text>
+
+  <rect x="860" y="372" width="300" height="88" rx="12" fill="#121318" stroke="#27272A"/>
+  <rect x="860" y="372" width="4" height="88" rx="2" fill="#A855F7"/>
+  <text x="882" y="400" fill="#FAFAFA" font-family="system-ui, sans-serif" font-size="15" font-weight="600">Autonomous Lifecycle</text>
+  <text x="882" y="422" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11.5">AtLogOn + 10m Self-Heal Tasks</text>
+  <text x="882" y="442" fill="#A855F7" font-family="ui-monospace, monospace" font-size="11.5">Hidden launch + Update resilient</text>
+</svg>

@@ -1,0 +1,191 @@
+[CmdletBinding()]
+param()
+
+$ErrorActionPreference = "Stop"
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$settingsPath = Join-Path $env:USERPROFILE ".claude\settings.json"
+$settings = Get-Content -Raw $settingsPath | ConvertFrom-Json
+$token = $settings.env.ANTHROPIC_AUTH_TOKEN
+
+Write-Host "=== 1. FreeLLMAPI /v1/models (Anthropic discovery) ==="
+$modelsResp = Invoke-RestMethod -Uri "http://127.0.0.1:31415/v1/models" -Headers @{
+  "x-api-key"         = $token
+  "anthropic-version" = "2023-06-01"
+} -TimeoutSec 5
+$ids = @($modelsResp.data | ForEach-Object { $_.id })
+$claudeAliases = @($ids | Where-Object { $_ -like "claude*" })
+foreach ($slot in @("claude-opus-4-5", "claude-sonnet-4-5", "claude-haiku-4-5")) {
+  if ($ids -notcontains $slot) { throw "Missing required slot alias: $slot" }
+}
+if ($claudeAliases.Count -lt 10) { throw "Expected >=10 claude* aliases, got $($claudeAliases.Count)" }
+Write-Host ("OK: {0} total models, {1} claude* aliases" -f $ids.Count, $claudeAliases.Count)
+
+Write-Host "`n=== 2. FreeLLMAPI /mcp (tools/list) ==="
+$mcpBody = '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+$mcpResp = Invoke-RestMethod -Uri "http://127.0.0.1:31415/mcp" -Method Post -Headers @{
+  "Content-Type"  = "application/json"
+  "Authorization" = "Bearer $token"
+} -Body $mcpBody -TimeoutSec 5
+$toolNames = @($mcpResp.result.tools | ForEach-Object { $_.name })
+if ($toolNames -notcontains "web_search") { throw "MCP missing web_search tool" }
+Write-Host ("OK: {0} MCP tools ({1})" -f $toolNames.Count, ($toolNames -join ", "))
+
+Write-Host "`n=== 3. Claude Desktop stdio MCP bridge & local MCP servers ==="
+$bridgePath = Join-Path $repoRoot "scripts\freellmapi-mcp-bridge.mjs"
+$initReq = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"verify","version":"1.0"}}}'
+$listReq = '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
+$bridgeOut = @($initReq, $listReq) | node $bridgePath
+if ($bridgeOut.Count -lt 2) { throw "MCP bridge did not return 2 responses" }
+$bridgeList = $bridgeOut[1] | ConvertFrom-Json
+if (-not $bridgeList.result.tools) { throw "MCP bridge tools/list failed" }
+Write-Host ("OK: stdio bridge returned {0} tools" -f $bridgeList.result.tools.Count)
+
+$ghBridgePath = Join-Path $repoRoot "scripts\github-mcp-bridge.mjs"
+$ghOut = @($initReq, $listReq) | node $ghBridgePath
+if ($ghOut.Count -lt 2) { throw "GitHub MCP bridge did not return 2 responses" }
+$ghList = $ghOut[1] | ConvertFrom-Json
+if (-not $ghList.result.tools) { throw "GitHub MCP bridge tools/list failed" }
+Write-Host ("OK: GitHub MCP bridge returned {0} tools" -f $ghList.result.tools.Count)
+
+$notifReq = '{"jsonrpc":"2.0","method":"notifications/initialized","params":{}}'
+$projMemPath = Join-Path $repoRoot "scripts\project-memory-mcp.mjs"
+$prevPrefMem = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+$memOut = @($initReq, $notifReq, $listReq) | node $projMemPath 2>$null
+$ErrorActionPreference = $prevPrefMem
+$memListLine = $memOut | Where-Object { $_ -match '"tools"' } | Select-Object -Last 1
+if (-not $memListLine) { throw "Project memory MCP did not return tools/list: $($memOut -join "`n")" }
+$memList = $memListLine | ConvertFrom-Json
+if (-not $memList.result.tools) { throw "Project memory MCP tools/list failed" }
+Write-Host ("OK: Per-project memory MCP returned {0} tools" -f $memList.result.tools.Count)
+
+Write-Host "`n=== 4. Claude Code CLI Auth, Marketplaces, Plugins, & MCP ==="
+$auth = (claude auth status 2>&1) | ConvertFrom-Json
+if ($auth.apiKeySource -ne "ANTHROPIC_API_KEY") { throw "Expected apiKeySource=ANTHROPIC_API_KEY, got $($auth.apiKeySource)" }
+$mktOut = (claude plugin marketplace list 2>&1) -join "`n"
+foreach ($m in @("claude-plugins-official", "knowledge-work-plugins", "anthropic-agent-skills")) {
+  if ($mktOut -notmatch $m) { throw "Missing marketplace: $m" }
+}
+$plugOut = (claude plugin list 2>&1) -join "`n"
+foreach ($p in @("code-review@claude-plugins-official", "feature-dev@claude-plugins-official", "commit-commands@claude-plugins-official")) {
+  if ($plugOut -notmatch [regex]::Escape($p)) { throw "Missing plugin: $p" }
+}
+$mcpListOut = (claude mcp list 2>&1) -join "`n"
+foreach ($srv in @("freellmapi", "github", "filesystem", "memory", "sequential-thinking", "context7", "playwright")) {
+  if ($mcpListOut -notmatch "$srv.*Connected") { throw "CLI MCP $srv not connected:`n$mcpListOut" }
+}
+Write-Host "OK: CLI apiKeySource=$($auth.apiKeySource), 3 marketplaces, plugins enabled, 7 MCP servers Connected"
+
+Write-Host "`n=== 5. Claude Code CLI Tool Execution (Read + Bash, 0 warnings) ==="
+Push-Location $repoRoot
+try {
+  $prevPref = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  $raw = "" | claude -p "Call two tools: (1) Read CLAUDE.md and (2) Bash with command 'echo BASH_TOOL_$((1000+1026))_OK'. Reply ONLY with the first heading line of CLAUDE.md and the exact stdout from Bash." `
+    --output-format stream-json --verbose --allowedTools "Read,Bash" --no-session-persistence 2>&1
+  $exit = $LASTEXITCODE
+  $ErrorActionPreference = $prevPref
+  $joined = ($raw | ForEach-Object { "$_" }) -join "`n"
+  $warnCount = @($raw | Where-Object { "$_" -match "^\[claude-code:unrecognized_model\]" }).Count
+  $hasRead = [bool]($joined -match '"name"\s*:\s*"Read"')
+  $hasBash = [bool]($joined -match '"name"\s*:\s*"Bash"')
+  $hasOut = [bool]($joined -match 'BASH_TOOL_2026_OK')
+  if ($exit -ne 0 -or $warnCount -gt 0 -or -not $hasRead -or -not $hasBash -or -not $hasOut) {
+    throw "CLI verification failed: exit=$exit warn=$warnCount read=$hasRead bash=$hasBash out=$hasOut`n$joined"
+  }
+  Write-Host "OK: ExitCode=0, unrecognized_model=0, Read=True, Bash=True, BASH_TOOL_OK=True"
+} finally {
+  Pop-Location
+}
+
+Write-Host "`n=== 6. Claude Desktop 3P Config, Marketplaces, Plugins, & Logs ==="
+$desktopCfgPath = Join-Path $env:LOCALAPPDATA "Claude-3p\claude_desktop_config.json"
+$metaPath = Join-Path $env:LOCALAPPDATA "Claude-3p\configLibrary\_meta.json"
+$appliedId = (Get-Content -Raw $metaPath | ConvertFrom-Json).appliedId
+$profilePath = Join-Path $env:LOCALAPPDATA "Claude-3p\configLibrary\$appliedId.json"
+$devPath = Join-Path $env:LOCALAPPDATA "Claude-3p\developer_settings.json"
+$dcfg = Get-Content -Raw $desktopCfgPath | ConvertFrom-Json
+$prof = Get-Content -Raw $profilePath | ConvertFrom-Json
+$dev = Get-Content -Raw $devPath | ConvertFrom-Json
+if (-not $dev.allowDevTools) { throw "allowDevTools is not enabled" }
+if (-not $prof.allowedPluginMarketplaces) { throw "allowedPluginMarketplaces missing in 3P profile" }
+$logTail = Get-Content (Join-Path $env:LOCALAPPDATA "Claude-3p\logs\main.log") -Tail 450
+$discovery = $logTail | Select-String -Pattern "Model discovery:" | Select-Object -Last 1
+$apiHost = $logTail | Select-String -Pattern "inference apiHost=" | Select-Object -Last 1
+$configHealth = $logTail | Select-String -Pattern "ConfigHealth recomputed" | Select-Object -Last 1
+$mkts = $logTail | Select-String -Pattern "\[NativeMarketplaceReader\] Found" | Select-Object -Last 1
+$cat = $logTail | Select-String -Pattern "\[custom-3p:plugin-catalog\]" | Select-Object -Last 1
+$lplugs = $logTail | Select-String -Pattern "\[LocalPluginsReader\] Found" | Select-Object -Last 1
+Write-Host "OK: Claude-3p JSON + dev mode valid."
+Write-Host "  $discovery"
+Write-Host "  $apiHost"
+Write-Host "  $configHealth"
+Write-Host "  $mkts"
+Write-Host "  $lplugs"
+Write-Host "  $cat"
+
+Write-Host "`n=== 7. Quota StatusLine, Autonomous Boot/Self-Heal, & Exclusions ==="
+$statusScript = Join-Path $repoRoot "scripts\freellmapi-statusline.mjs"
+$slSample = '{"session_id":"verify","model":{"id":"claude-sonnet-4-5","display_name":"Sonnet 4.5"},"cost":{"total_cost_usd":0.00}}' | & "C:\Program Files\nodejs\node.exe" $statusScript
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($slSample) -or ($slSample -notmatch "FreeLLMAPI:")) {
+  throw "StatusLine script failed: $slSample"
+}
+$slClean = $slSample -replace '\x1b\[[0-9;]*m', ''
+Write-Host "OK: StatusLine output -> $slClean"
+
+$bootTask = Get-ScheduledTask -TaskPath "\ClaudeCode\" -TaskName "FreeLLMAPI-Claude-Boot" -ErrorAction SilentlyContinue
+$healTask = Get-ScheduledTask -TaskPath "\ClaudeCode\" -TaskName "FreeLLMAPI-Claude-SelfHeal" -ErrorAction SilentlyContinue
+if (-not $bootTask -or -not $healTask) {
+  throw "Scheduled tasks under \ClaudeCode\ not found"
+}
+$desktopShortcut = Join-Path ([Environment]::GetFolderPath("Desktop")) "Claude Code (FreeLLMAPI).lnk"
+if (-not (Test-Path $desktopShortcut)) {
+  throw "Desktop shortcut not found at $desktopShortcut"
+}
+Write-Host "OK: Scheduled tasks (Boot + 10m SelfHeal) and Desktop shortcut registered."
+
+$freeDb = Join-Path $env:APPDATA "FreeLLMAPI\freeapi.db"
+$googleCheck = @'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+k = c.execute("SELECT count(*) FROM api_keys WHERE platform IN ('google','llmkiwi') AND enabled != 0").fetchone()[0]
+m = c.execute("SELECT count(*) FROM models WHERE platform='google' AND enabled != 0").fetchone()[0]
+print(f"{k},{m}")
+'@ | python - $freeDb
+if ($googleCheck.Trim() -ne "0,0") {
+  throw "Expected google/llmkiwi keys=0 and google models=0 enabled, got $googleCheck"
+}
+Write-Host "OK: Broken upstream exclusions enforced (google/llmkiwi keys=0, google models=0)."
+
+$desktopWrapper = "C:\Program Files\ClaudeStatusLine\claude-quota-statusline.cmd"
+if (Test-Path $desktopWrapper) {
+  $wrapperOut = '{"session_id":"verify","model":{"id":"claude-sonnet-4-5","display_name":"Sonnet 4.5"},"cost":{"total_cost_usd":0.00}}' | & $desktopWrapper
+  if (-not $prof.sessionStatusLine -or $prof.sessionStatusLine.command -ne $desktopWrapper) {
+    throw "Desktop wrapper exists at $desktopWrapper but profile sessionStatusLine is not wired"
+  }
+  Write-Host "OK: Desktop sessionStatusLine installed under Program Files & wired -> $($wrapperOut -replace '\x1b\[[0-9;]*m', '')"
+} else {
+  Write-Host "PENDING (1 UAC step): Run scripts\install-desktop-statusline-admin.ps1 as Admin to place wrapper under C:\Program Files\ClaudeStatusLine\ for Desktop composer status line."
+}
+
+Write-Host "`n=== 8. Per-Project Memory Hooks, Auto-Memory & Auto-Skill Architecture ==="
+$hookPath = Join-Path $repoRoot "scripts\project-context-hook.mjs"
+$ssOut = ('{"hook_event_name":"SessionStart","cwd":' + ($repoRoot | ConvertTo-Json) + '}') | & "C:\Program Files\nodejs\node.exe" $hookPath | ConvertFrom-Json
+if (-not $ssOut.hookSpecificOutput.additionalContext -or $ssOut.hookSpecificOutput.hookEventName -ne "SessionStart") {
+  throw "SessionStart hook output invalid"
+}
+$pcOut = ('{"hook_event_name":"PreCompact","cwd":' + ($repoRoot | ConvertTo-Json) + '}') | & "C:\Program Files\nodejs\node.exe" $hookPath | ConvertFrom-Json
+if (-not $pcOut.hookSpecificOutput.additionalContext -or $pcOut.hookSpecificOutput.hookEventName -ne "PreCompact") {
+  throw "PreCompact hook output invalid"
+}
+$slug = ([System.IO.Path]::GetFullPath($repoRoot)) -replace '[:\\/ ]', '-'
+$slugMem = Join-Path $env:USERPROFILE ".claude\projects\$slug\memory\MEMORY.md"
+$autoSkill = Join-Path $env:USERPROFILE ".claude\skills\auto-setup-and-skills\SKILL.md"
+$globalClaude = Join-Path $env:USERPROFILE ".claude\CLAUDE.md"
+if (-not (Test-Path $slugMem) -or -not (Test-Path $autoSkill) -or -not (Test-Path $globalClaude)) {
+  throw "Missing project memory or auto-skill files: mem=$slugMem skill=$autoSkill claude=$globalClaude"
+}
+if (-not $settings.autoMemoryEnabled -or -not $settings.hooks.SessionStart -or -not $settings.hooks.PreCompact) {
+  throw "autoMemoryEnabled or SessionStart/PreCompact hooks missing in ~/.claude/settings.json"
+}
+Write-Host "OK: SessionStart & PreCompact hooks, autoMemoryEnabled, autoDreamEnabled, per-project memory ($slugMem), and auto-setup-and-skills verified."

@@ -1,0 +1,16 @@
+# Secrets & runtime state
+*.db
+*.db-wal
+*.db-shm
+*.bak*
+.env
+.env.*
+!.env.example
+
+# Generated local machine configs (contain live tokens or sealed DPAPI blobs)
+settings.json
+settings.local.json
+claude_desktop_config.json
+configLibrary/
+.claude/settings.local.json
+.aicb/

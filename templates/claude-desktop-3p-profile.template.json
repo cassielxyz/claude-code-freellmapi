@@ -1,0 +1,55 @@
+{
+  "inferenceGatewayBaseUrl": "http://127.0.0.1:31415",
+  "inferenceGatewayApiKey": "${DPAPI_SEALED_API_KEY}",
+  "inferenceProvider": "gateway",
+  "inferenceCredentialKind": "static",
+  "inferenceStreamIdleTimeoutSec": 600,
+  "modelDiscoveryEnabled": true,
+  "isClaudeCodeForDesktopEnabled": true,
+  "coworkTabEnabled": true,
+  "userPluginMarketplacesEnabled": true,
+  "userPluginUploadsEnabled": true,
+  "skillCreationEnabled": true,
+  "autoModeEnabled": true,
+  "toolSearchEnabled": true,
+  "developerModeEnabled": true,
+  "isLocalDevMcpEnabled": true,
+  "isDesktopExtensionEnabled": true,
+  "scheduledTasksEnabled": true,
+  "codeModeWithSandboxEnabled": true,
+  "disableDesktopLocalSessions": false,
+  "modelPrefer1mContext": true,
+  "defaultModelEffort": "high",
+  "alwaysStartWithDefaultModel": true,
+  "codeDefaultPermissionMode": "default",
+  "artifactsEnabled": true,
+  "artifactsConnectorsEnabled": true,
+  "artifactsDesignSystemsEnabled": true,
+  "artifactsSlidesEnabled": true,
+  "artifactsDashboardEnabled": true,
+  "artifactsDocsEnabled": true,
+  "artifactsSheetsEnabled": true,
+  "artifactsClaudeEnabled": true,
+  "artifactsClaudeWebSearchEnabled": true,
+  "inferenceModelPricingEnabled": true,
+  "sessionStatusLine": {
+    "command": "C:\\Program Files\\ClaudeStatusLine\\claude-quota-statusline.cmd"
+  },
+  "allowedPluginMarketplaces": [
+    {
+      "source": "github",
+      "repo": "anthropics/claude-plugins-official"
+    },
+    {
+      "source": "github",
+      "repo": "anthropics/knowledge-work-plugins"
+    },
+    {
+      "source": "github",
+      "repo": "anthropics/skills"
+    }
+  ],
+  "coworkEgressAllowedHosts": [
+    "*"
+  ]
+}
