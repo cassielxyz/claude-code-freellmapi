@@ -86,14 +86,25 @@ async function getSnapshot() {
   } catch {}
 
   const token = getToken();
-  const [quota, health, usage, monthly] = await Promise.all([
+  const [rQuota, rHealth, rUsage, rMonthly] = await Promise.allSettled([
     callMcpTool(token, "quota_outlook"),
     callMcpTool(token, "provider_health"),
     callMcpTool(token, "usage_summary", { hours: 24 }),
     getMonthlyUsage(token),
   ]);
+  const quota = rQuota.status === "fulfilled" ? rQuota.value : null;
+  const health = rHealth.status === "fulfilled" ? rHealth.value : null;
+  const usage = rUsage.status === "fulfilled" ? rUsage.value : null;
+  const monthly = rMonthly.status === "fulfilled" ? rMonthly.value : null;
 
-  const snap = { ts: Date.now(), online: true, quota, health, usage, monthly };
+  const snap = {
+    ts: Date.now(),
+    online: Boolean(quota || health || usage || monthly),
+    quota,
+    health,
+    usage,
+    monthly,
+  };
   try {
     fs.mkdirSync(path.dirname(CACHE_PATH), { recursive: true });
     fs.writeFileSync(CACHE_PATH, JSON.stringify(snap));
@@ -152,7 +163,7 @@ function formatLine(input, snap) {
   }
 
   const health = snap.health || {};
-  const excluded = new Set(["google", "llmkiwi", "aihorde"]);
+  const excluded = new Set(["llmkiwi", "aihorde"]);
   let readyProviders = 0;
   let totalCooldowns = 0;
 

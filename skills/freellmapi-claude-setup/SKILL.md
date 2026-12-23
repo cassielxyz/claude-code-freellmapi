@@ -1,174 +1,145 @@
 ---
 name: freellmapi-claude-setup
-description: Interactive, agent-driven setup guide for running Claude Code CLI and Claude Desktop (3P Gateway Mode with DevTools) through FreeLLMAPI or any user-specified API gateway software (reading its README/repo to adapt config), including interactive onboarding questions with recommendations (API gateway choice, Turbo bypass mode vs Smart Auto-Approve vs Manual, multi-provider coding failover, slash modes /btw /spawn /turbo /team /plan /quota, Agent Teams, per-project MEMORY.md + hooks, plugins, MCP connectors, live quota widgets, and autonomous startup). Use this skill whenever an AI agent or user wants to configure, customize, repair, or replicate Claude Code + Claude Desktop with a local or unified API bridge.
+description: Interactive Windows 10/11 setup for Claude Code & Desktop 3P via FreeLLMAPI or custom gateways: routing, Turbo, slash modes & MCP.
 ---
 
-# Unified API Gateway + Claude Code CLI & Claude Desktop (3P) Implementation Guide
+# Unified API Gateway + Claude Code CLI & Claude Desktop (3P) Setup Guide
 
-Follow this blueprint when setting up or repairing a local API gateway (default: **FreeLLMAPI** on `http://127.0.0.1:31415`, or **any custom bridge/gateway** provided by the user) for **Claude Code CLI** (`claude`) and **Claude Desktop 3P** (`%LOCALAPPDATA%\Claude-3p`, isolated from 1P `%LOCALAPPDATA%\Claude-Data`).
+> **Platform Scope:** **Windows 10/11** (`PowerShell 5.1+`). Run all repository commands from the cloned repository root (`<repo-root>`).
 
-For deep schema details, 3P-vs-1P feature parity notes, and Windows edge cases, read [references/schemas-and-pitfalls.md](references/schemas-and-pitfalls.md).
+Deep schema details, `3P`-vs-`1P` parity notes, and Windows edge cases live in [references/schemas-and-pitfalls.md](references/schemas-and-pitfalls.md).
+
+## Quick Glossary
+- **`3P` vs `1P`**: First-party (`1P`) uses `claude.ai` cloud auth under `%LOCALAPPDATA%\Claude-Data`. Third-party (`3P`) connects Claude Desktop to your local gateway (`%LOCALAPPDATA%\Claude-3p`) without touching `1P` data.
+- **`DPAPI` (`__sealed__:v1:...`)**: Windows Data Protection API encryption used by `Claude-3p\configLibrary\<appliedId>.json` to seal `inferenceGatewayApiKey` for the current Windows user.
+- **`mcp-remote`**: Local `npx.cmd` stdio-to-HTTP proxy that lets Desktop `3P` complete browser OAuth for remote SaaS MCP servers (`Canva`, `Figma`, `Linear`, `Notion`, etc.).
+- **`cowork_plugins`**: Per-org plugin mirror directory inside `%LOCALAPPDATA%\Claude-3p\local-agent-mode-sessions\`. Desktop `</>` Code sessions load installed plugins listed here.
+- **`UAC` status-line wrapper**: Windows User Account Control elevation needed once to place `claude-quota-statusline.cmd` inside `C:\Program Files\ClaudeStatusLine\`, because Desktop's `sessionStatusLine` refuses paths outside `Program Files`.
+- **`MCP App UI` (`ui://...`)**: Interactive HTML widget resource (SEP-1865 MCP Apps extension) rendered inline in Claude Desktop when `quota_screen` runs.
+- **`Level-1` listing budget**: Token/char budget reserved at session start for skill names and short descriptions (`skillListingBudgetFraction` / `skillListingMaxDescChars`).
 
 ---
 
 ## Step 0 — Mandatory Interactive Onboarding Interview (Before Editing Files)
 
-Unless the user already specified all choices explicitly in their prompt, **STOP and ask structured setup questions FIRST** using your host agent's **built-in interactive question & recommendation tool** (e.g., `AskUserQuestion` in Claude Code/Desktop, `ask_question` in Antigravity, or an equivalent structured multi-choice prompt if no question tool exists). Put the **`(Recommended)`** option first with a concise trade-off explanation.
-
-Ask the user these 4 onboarding questions (in 1–2 grouped calls):
+Unless the user already specified all choices explicitly, **STOP and ask structured setup questions FIRST** using your host agent's **built-in interactive question & recommendation tool** (e.g., `AskUserQuestion`, `ask_question`, or numbered choices if no question tool exists), putting `(Recommended)` first with concise trade-offs:
 
 1. **API Software / Gateway Selection** *(single select)*:
-   - **`FreeLLMAPI (Recommended)`** — Unified free-tier desktop proxy (`http://127.0.0.1:31415`) with built-in SQLite routing (`freeapi.db`), Anthropic model discovery, and live MCP `quota_screen`.
-   - **`Universal Bridge / LiteLLM / OpenRouter Proxy / Ollama`** — Alternative multi-provider gateway.
-   - **`Other custom API software (specify Name + GitHub Repo URL)`** — Any other bridge/router repo or local binary.
-   > **CRITICAL ADAPTATION RULE (Non-FreeLLMAPI Gateways):**
-   > If the user chooses **Universal Bridge** or **any other API software**, follow up immediately to get its **exact software name and GitHub repository URL (or local path)** if not already provided. Then **fetch and read its official `README.md` / docs** (and inspect its local port, auth scheme, `/v1/models` shape, Anthropic-messages endpoint compatibility, config files, and tray/daemon launch command) *before* editing any Claude config. Dynamically adapt `ANTHROPIC_BASE_URL`, `inferenceGatewayBaseUrl`, auth headers/tokens, model slot mappings, MCP server URL (if supported), and startup scripts to match that software's README instead of assuming FreeLLMAPI defaults.
+   - **`FreeLLMAPI (Recommended)`** — Local proxy (`http://127.0.0.1:31415`) with SQLite routing (`freeapi.db`), `/v1/models` discovery, and MCP `quota_screen`.
+   - **`Universal Bridge / LiteLLM / OpenRouter Proxy / Ollama`** — Alternative unified bridge.
+   - **`Other custom API software (specify Name + GitHub Repo URL)`** — Any other gateway repo or local binary.
 2. **Permission & Execution Mode ("Turbo Mode")** *(single select)*:
-   - **`Turbo Mode — Bypass Permissions + Unchecked Shell (Recommended for solo dev / trusted repos)`** — Enables `bypassPermissions`, `skipDangerousModePermissionPrompt: true`, `allowUncheckedShellCommands: true`, `disableBypassPermissionsMode: false`, and `Claude-3p` `config.json` bypass opt-in/gate so Claude executes edits and shell scripts (including `$HOME` / loop variables) without pausing on confirmation prompts.
-   - **`Smart Auto-Approve — Accept Edits + Curated Allowlist`** — Uses `acceptEdits` plus scoped `permissions.allow` rules (auto-approves edits and safe build/git/search commands while prompting before arbitrary shell changes).
-   - **`Manual — Ask Before Every Shell/Tool Call (Strictest)`** — Keeps `default` / `Manual` approval cards for maximum guardrail safety.
-3. **Model Routing & Provider Failover Strategy** *(single select)*:
-   - **`Curated Multi-Provider Auto-Failover (Recommended)`** — Maps `opus`/`sonnet`/`haiku` to verified coding tiers (`auto`, `tier:mid`, `tier:normal`) with Gemini Flash priority when healthy and blunt/weak fallback models blocked.
-   - **`Fixed Primary Model / Custom Gateway Mapping`** — Maps slots directly according to the user's chosen model IDs or custom gateway README.
+   - **`Turbo Mode — bypassPermissions + allowUncheckedShellCommands (Recommended for trusted workspaces)`** — Runs edits and shell scripts (including `$HOME` / loop variables) without confirmation prompts.
+   - **`Smart Auto-Approve — acceptEdits + scoped allowlist`** — Auto-approves file edits (`defaultMode: "acceptEdits"`) and safe local commands while prompting on unknown shell changes.
+   - **`Manual — default prompts (Strictest)`** — Prompts on shell commands and edits (`defaultMode: "default"`).
+3. **Model Routing & Failover Strategy** *(single select)*:
+   - **`Curated Multi-Provider Auto-Failover (Recommended)`** — Maps `opus`/`sonnet`/`haiku` to verified coding tiers (`auto`, `tier:mid`, `tier:normal`) with Gemini Flash priority when healthy.
+   - **`Fixed Primary Model / Custom Gateway Mapping`** — Maps slots directly from the user's chosen models or custom gateway README.
 4. **Workspace Features, Slash Modes & Connectors Bundle** *(multi-select)*:
-   - **`Claude Desktop 3P + DevTools + Agent Teams (Recommended)`** — Configures isolated `%LOCALAPPDATA%\Claude-3p`, `allowDevTools`, `teammateMode: "in-process"`, `promptSuggestionEnabled`, `projectCoordinatorEnabled`, and `duetEnabled`.
-   - **`Integrated Slash Modes & Specialist Subagents`** — Installs explicit slash commands (`/btw`, `/spawn`, `/fork`, `/handoff`, `/diff`, `/turbo`, `/team`, `/plan`, `/quota`), custom subagents (`architect`, `implementer`, `reviewer`, `verifier`), and `Concise Engineer` output style cleanly.
-   - **`Per-Project Memory & Node Hooks`** — Enables `autoMemoryEnabled`, `autoDreamEnabled`, fast `SessionStart`/`PreCompact`/`SessionEnd` Node hooks, and isolated per-project `knowledge-graph.jsonl`.
-   - **`Live Quota UI & Status Bar`** — Configures `quota_screen` MCP App UI + CLI `statusLine` + optional `C:\Program Files\ClaudeStatusLine` Desktop bar.
-   - **`Autonomous Background Boot & Self-Heal Tasks`** — Registers hidden Windows logon/10-minute drift-repair Scheduled Tasks (`\ClaudeCode\*`).
-   - **`SaaS & Repo Connectors (GitHub / Canva / Figma / Notion / Linear)`** — Configures `github-mcp-bridge.mjs` and prompts which OAuth services to wire via `connect-service.ps1`.
+   - **`Claude Desktop 3P + DevTools + Agent Teams (Recommended)`** — `%LOCALAPPDATA%\Claude-3p`, `allowDevTools`, `teammateMode: "in-process"`, `desktopHome`, `promptSuggestionEnabled`, `projectCoordinatorEnabled`, `duetEnabled`.
+   - **`Integrated Slash Modes & Specialist Subagents`** — Syncs 11 slash commands (`/btw`, `/diff`, `/fork`, `/grill`, `/handoff`, `/plan`, `/quota`, `/skill-audit`, `/spawn`, `/team`, `/turbo`), 4 subagents (`architect`, `implementer`, `reviewer`, `verifier`), and `concise-engineer` output style.
+   - **`Per-Project Memory & Node Hooks`** — `autoMemoryEnabled`, `autoDreamEnabled`, fast `SessionStart`/`PreCompact`/`SessionEnd` Node hooks, and isolated `knowledge-graph.jsonl`.
+   - **`Live Quota UI & Status Bar`** — `quota_screen` MCP App UI + CLI `statusLine` + optional UAC `C:\Program Files\ClaudeStatusLine` Desktop bar.
+   - **`Autonomous Background Boot & Self-Heal Tasks`** — Hidden `\ClaudeCode\*` Scheduled Tasks.
+   - **`SaaS & Repo Connectors`** — `github-mcp-bridge.mjs` + optional `connect-service.ps1` OAuth connectors.
+
+> **CRITICAL ADAPTATION RULE — Non-FreeLLMAPI Gateways ("Universal Bridge" / Custom Repo):**
+> If the user picks anything other than **FreeLLMAPI**, ask for the **software name and GitHub repo URL (or local path)**, fetch/read its **official README**, and extract:
+> 1. Whether it exposes an **Anthropic `/v1/messages`-compatible** endpoint and exact base URL (`http://127.0.0.1:<port>` or path suffix).
+> 2. Auth header (`x-api-key` vs `Authorization: Bearer` vs none) and local credential source.
+> 3. Supported `/v1/models` format (`CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` `"1"` vs `"0"`) and target model IDs for `opus`/`sonnet`/`haiku`.
+> 4. Whether `/mcp` telemetry exists (omit `freellmapi` MCP & `freellmapi-statusline.mjs` if not).
+> 5. **Do NOT run FreeLLMAPI DB edits (`-SkipFreeLLMAPI`)**: pass `-SkipFreeLLMAPI` to `.\scripts\configure-claude.ps1` (which writes `gatewayType: "custom"` to `~/.claude/setup-profile.json` so `ensure-claude-stack.ps1` will never overwrite your custom `ANTHROPIC_BASE_URL`, model slots, or gateway process). Register the custom bridge's own start command if using boot tasks.
+
+---
+
+## Step 0.5 — Pre-Flight Prerequisites & First-Run Bootstrap
+
+Verify these prerequisites before running setup scripts:
+1. **Runtime tools on `PATH`**:
+   - `node` (`>=18`, resolved dynamically on `PATH` or `C:\Program Files\nodejs\node.exe`) & `npm` / `npx.cmd`
+   - Real `python` with `sqlite3` (`python -c "import sqlite3"` — disable Microsoft Store python alias if it intercepts `python`)
+   - `git`, `claude` (Claude Code CLI), and `gh` authenticated (`gh auth status` -> `gh auth login` if using `github` MCP)
+2. **Gateway installed & seeded** (for FreeLLMAPI): Install FreeLLMAPI, launch it once so `%APPDATA%\FreeLLMAPI\freeapi.db` is created, and add at least **1** healthy free-tier coding key (e.g., Gemini AI Studio, NVIDIA NIM, OpenRouter, Cohere, Groq, Kilo).
+3. **Cold-start Claude Desktop `Claude-3p` (fresh machines only)**:
+   If `%LOCALAPPDATA%\Claude-3p\configLibrary\_meta.json` or `inferenceGatewayApiKey` (`__sealed__:v1:...`) does not exist yet:
+   - Ensure `%LOCALAPPDATA%\Claude-3p\claude_desktop_config.json` contains `{"deploymentMode": "3p"}` and `developer_settings.json` contains `{"allowDevTools": true}`.
+   - Launch Claude Desktop once and complete the initial 3P Gateway URL + API key screen so Desktop creates `configLibrary\<appliedId>.json`, seals `inferenceGatewayApiKey` via DPAPI, and creates `local-agent-mode-sessions`.
+4. **Optional UAC Desktop StatusLine Prerequisite**: Only if running interactively with Admin UAC approval available, run `.\scripts\install-desktop-statusline-admin.ps1` before expecting `sessionStatusLine` in `configLibrary`; in headless/non-admin environments, skip it cleanly.
 
 ---
 
 ## Core Design Rules (Non-Negotiable)
 
-1. **Never use `"auto"` as `ANTHROPIC_MODEL`**.
-   Map Claude Code to canonical Anthropic family IDs (`claude-opus-4-5`, `claude-sonnet-4-5`, `claude-haiku-4-5`). Using `"auto"` triggers `[claude-code:unrecognized_model]` warnings, degrades context-window assumptions, and breaks subagent/effort tiering.
-2. **Never commit secrets or DPAPI blobs**.
-   Read the live `unified_api_key` at runtime from `%APPDATA%\FreeLLMAPI\freeapi.db` (`settings.unified_api_key`). Preserve the Windows DPAPI-sealed `inferenceGatewayApiKey` (`__sealed__:v1:...`) inside `Claude-3p\configLibrary\<appliedId>.json` verbatim on every update.
-3. **Never keep failing or 2-RPM bottleneck models at the top of agent loops**.
-   Agentic tool loops send back-to-back 35k–50k-token requests within seconds. Route primary coding slots (`opus`, `sonnet`, `default`, `haiku`) strictly to verified high-RPM tool-capable models.
-4. **Ignore `.git` when syncing plugin marketplaces into Desktop `cowork_plugins`**.
-   Git marks `.git/objects/pack/*` read-only on Windows, causing `shutil.copytree(..., dirs_exist_ok=True)` to throw `[Errno 13] Permission denied`. Always pass `ignore=shutil.ignore_patterns(".git")`.
+1. **Never use `"auto"` as `ANTHROPIC_MODEL`**. Keep canonical Anthropic IDs (`claude-opus-4-5`, `claude-sonnet-4-5`, `claude-haiku-4-5`) to avoid `[claude-code:unrecognized_model]` warnings and preserve tiering.
+2. **Never commit secrets or DPAPI blobs**. Read `unified_api_key` at runtime from `freeapi.db` and preserve `__sealed__:v1:...` byte-for-byte in `configLibrary\<appliedId>.json`.
+3. **Quit Claude Desktop cleanly before mutating `config.json` / `configLibrary`**. Electron caches `config.json` in memory; `.\scripts\configure-claude.ps1 -RestartApps` stops Desktop before updating `Claude-3p` and relaunches cleanly.
+4. **Ignore `.git` when copying marketplaces**. Git sets `.git/objects/pack/*` read-only on Windows (`ignore=shutil.ignore_patterns(".git")`).
 
 ---
 
-## Step 1 — Configure FreeLLMAPI Gateway (`freeapi.db`)
+## Step 1 — Run Unified Configurator & Configure Gateway (`freeapi.db`)
 
-Gracefully close FreeLLMAPI (`CloseMainWindow`, then `Stop-Process`), back up `freeapi.db`, `-wal`, and `-shm`, then apply:
+From `<repo-root>`, the primary turnkey installer runs all CLI, plugin, MCP, Desktop 3P, hook, and Scheduled Task steps respecting Step 0 choices:
 
-1. **Gateway Discovery & MCP Server**:
-   - `settings['expose_cc_discovery_aliases'] = '1'` (exposes `/v1/models` with 100+ `claude*` discovery aliases so Claude Desktop model discovery succeeds).
-   - `settings['enable_mcp'] = '1'` (exposes `http://127.0.0.1:31415/mcp` with `web_search`, `quota_outlook`, `provider_health`, `usage_summary`, `routing_info`, etc.).
-2. **Non-Pinned Coding `anthropic_model_map` (Automatic Multi-Provider Failover)**:
-   ```json
-   {
-     "default": "auto",
-     "opus": "tier:mid",
-     "sonnet": "auto",
-     "haiku": "tier:normal"
-   }
-   ```
-   - Why non-pinned selectors (`"auto"`, `"tier:mid"`, `"tier:normal"`): in FreeLLMAPI (`server.mjs`), setting an exact model name pins `pinned: true` and stops failover on 429/quota exhaustion. Using `"auto"` / `"tier:mid"` / `"tier:normal"` walks your curated `fallback_config` chain seamlessly (`Gemini 3.8/3.7/3.5 Flash` if healthy -> `NVIDIA Nemotron 3.5 Lightning` -> `Poolside Laguna XS 2.1` -> `Agnes 2.5 Flash` -> `Kilo` -> `OpenRouter` -> `Cohere` -> `OVH 397B` -> `Groq GPT-OSS-120B`).
-   - Exclude weak/blunt models (`supports_tools = 0`, `<128k` context, `intelligence_rank > 93`, `Qwen3.5-9B`, `gpt-oss-20b`, `Mistral-Small-24B`, `aihorde`, `typhoon`, `glm-5.3-flash`) in `fallback_config` and `profile_models` so failover never lands on an unusable weak model.
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\configure-claude.ps1 -PermissionMode bypassPermissions -RestartApps
+```
+*(Use `-PermissionMode acceptEdits` or `default` if chosen in Step 0; add `-SkipFreeLLMAPI` for Universal Bridge/custom gateways; `-ProjectsDir <path>` to set the `filesystem` MCP workspace root.)*
 
-Reference manifest: `templates/freellmapi-routing.json`.
+What Step 1 applies to `freeapi.db` (gracefully closing FreeLLMAPI first):
+- `expose_cc_discovery_aliases = '1'` (exposes `/v1/models` with `10+` `claude*` discovery aliases) and `enable_mcp = '1'` (`13` upstream `/mcp` tools).
+- Non-pinned `anthropic_model_map`: `{"default":"auto","opus":"tier:mid","sonnet":"auto","haiku":"tier:normal"}` (so 429/quota exhaustion walks `fallback_config` seamlessly instead of failing on a pinned model).
+- Whitelist routing: `configure-claude.ps1` disables all `models` rows first (`enabled = 0`), then enables only the curated `geminiPriorityChain` + `priorityChain` entries from `templates/freellmapi-routing.json` (`18` verified high-intelligence tool models) so uncurated weak/blunt models cannot sneak in at priority 0.
 
 ---
 
-## Step 2 — Configure Claude Code CLI, Multi-Agents & Per-Project Memory
+## Step 2 — Claude Code CLI Settings, Multi-Agents, Memory & Modes
 
-Populate `~/.claude/settings.json` from `templates/claude-settings.template.json`:
-
-1. **Gateway Env & Subagent Routing**:
-   - `ANTHROPIC_BASE_URL = "http://127.0.0.1:31415"`
-   - `ANTHROPIC_API_KEY` & `ANTHROPIC_AUTH_TOKEN` = FreeLLMAPI `unified_api_key`
-   - `ANTHROPIC_MODEL = "claude-sonnet-4-5"`, `ANTHROPIC_DEFAULT_OPUS_MODEL = "claude-opus-4-5"`, `ANTHROPIC_DEFAULT_SONNET_MODEL = "claude-sonnet-4-5"`, `ANTHROPIC_DEFAULT_HAIKU_MODEL = "claude-haiku-4-5"`
-   - `CLAUDE_CODE_SUBAGENT_MODEL = "claude-haiku-4-5"`
-   - `CLAUDE_CODE_AUTO_COMPACT_WINDOW = "160000"`, `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY = "1"`, `CLAUDE_CODE_AUTO_MODE_SERVER = "0"`, `ENABLE_TOOL_SEARCH = "true"` (defers large MCP schemas on gateway sessions to avoid token bloat).
-   - Top-level quality, context-budget & responsiveness flags: `"alwaysThinkingEnabled": true`, `"respectGitignore": true`, `"enableAllProjectMcpServers": true`, `"showClearContextOnPlanAccept": true`, `"promptSuggestionEnabled": true`, `"awaySummaryEnabled": true`, `"skipWebFetchPreflight": true`, `"skillListingBudgetFraction": 0.015`, `"skillListingMaxDescChars": 140`, `"bashOutputMaxChars": 20000`, `"cleanupPeriodDays": 30`.
-2. **Multi-Agent Support (`Agent` Subagents + Agent Teams)**:
-   - Set `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = "1"` in `env`.
-   - Set `"teammateMode": "in-process"` at top level (runs parallel lead/teammate swarms inside Windows terminals and Desktop Code sessions without needing `tmux`).
-   - Enable `"fileCheckpointingEnabled": true`, `"todoFeatureEnabled": true`, `"showTurnDuration": true`, `"terminalProgressBarEnabled": true`.
-3. **Per-Project Full Context & Memory Architecture**:
-   - Enable native `"autoMemoryEnabled": true` and `"autoDreamEnabled": true` (`~/.claude/projects/<project-slug>/memory/MEMORY.md`).
-   - Wire deterministic Windows-native Node lifecycle hooks (`scripts/project-context-hook.mjs`) on **`SessionStart`** and **`PreCompact`** ONLY (avoid heavy per-prompt or per-tool bash/jq hooks such as `remember@claude-plugins-official` on Windows because multi-process bash forks add 150–800ms overhead per turn):
-     - `SessionStart` ensures `MEMORY.md`, inspects git branch/dirty tree, and injects a concise `<project-memory>` summary via `hookSpecificOutput.additionalContext`.
-     - `PreCompact` writes a timestamped `precompact-handoff.md` snapshot before history truncation.
-   - Route the `memory` MCP server through `scripts/project-memory-mcp.mjs`, which binds `MEMORY_FILE_PATH` dynamically to `~/.claude/projects/<encoded-cwd>/memory/knowledge-graph.jsonl` so every project keeps an isolated graph.
-4. **Live Quota, Context Window & Git Status Line**:
-   - Set `"statusLine": { "type": "command", "command": "node \".../scripts/freellmapi-statusline.mjs\"" }` reading `/mcp` `quota_outlook`, `provider_health`, `usage_summary`, live `context_window.used_percentage` (`Ctx XX%`), and active `git` branch.
-5. **Permission Mode, Slash Commands, Specialist Subagents & Output Styles**:
-   - If **Turbo Mode** was chosen in Step 0, set `"skipDangerousModePermissionPrompt": true` and `"permissions": { "defaultMode": "bypassPermissions" }` in `~/.claude/settings.json` (or `"acceptEdits"` + scoped `"allow"` rules / `"default"` if chosen).
-   - Sync `commands/{btw,spawn,fork,handoff,diff,turbo,team,plan,quota}.md` -> `~/.claude/commands/`, `agents/{architect,implementer,reviewer,verifier}.md` -> `~/.claude/agents/`, and `output-styles/concise-engineer.md` -> `~/.claude/output-styles/`.
+`templates/claude-settings.template.json` configures `~/.claude/settings.json`:
+1. **Gateway Env**: `ANTHROPIC_BASE_URL=http://127.0.0.1:31415`, `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN`, canonical model slots (`claude-sonnet-4-5`, `claude-opus-4-5`, `claude-haiku-4-5`), `CLAUDE_CODE_SUBAGENT_MODEL=claude-haiku-4-5`, `CLAUDE_CODE_AUTO_COMPACT_WINDOW=160000`, `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`, `CLAUDE_CODE_AUTO_MODE_SERVER=0`, `ENABLE_TOOL_SEARCH=true`.
+2. **Quality, Budget & Multi-Agent**: `alwaysThinkingEnabled: true`, `respectGitignore: true`, `enableAllProjectMcpServers: true`, `showClearContextOnPlanAccept: true`, `promptSuggestionEnabled: true`, `awaySummaryEnabled: true`, `skipWebFetchPreflight: true`, `skillListingBudgetFraction: 0.015`, `skillListingMaxDescChars: 140`, `bashOutputMaxChars: 20000`, `cleanupPeriodDays: 30`, `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`, `teammateMode: "in-process"`.
+3. **Per-Project Memory & 3 Node Hooks**: `autoMemoryEnabled: true`, `autoDreamEnabled: true`, plus `scripts/project-context-hook.mjs` on **`SessionStart`**, **`PreCompact`**, and **`SessionEnd`** (`SessionStart`/`PreCompact` emit `hookSpecificOutput`; `SessionEnd` writes `# Last Session Snapshot` to `precompact-handoff.md` with no stdout). `scripts/project-memory-mcp.mjs` binds per-project `knowledge-graph.jsonl` (falling back to `~/.claude/mcp-memory.jsonl` for non-project dirs such as `%USERPROFILE%`, `C:\Windows`, `System32`, or `WindowsApps`).
+4. **Live Status Line**: `"node \"<repo-root>/scripts/freellmapi-statusline.mjs\""` showing gateway health, model, `Ctx:<pct>%`, `git:<branch>`, quota bar, cooldowns, and 24h/monthly usage.
+5. **Permissions & Custom Modes**: Applies Step 0 `permissions.defaultMode` (`bypassPermissions` + `skipDangerousModePermissionPrompt: true`, or `acceptEdits` + scoped `allow` rules / `default`), and syncs all **11** slash commands (`btw`, `diff`, `fork`, `grill`, `handoff`, `plan`, `quota`, `skill-audit`, `spawn`, `team`, `turbo`) -> `~/.claude/commands/`, **4** agents (`architect`, `implementer`, `reviewer`, `verifier`) -> `~/.claude/agents/`, and `output-styles/concise-engineer.md` -> `~/.claude/output-styles/` (optional `/output-style concise-engineer`).
 
 ---
 
-## Step 3 — Configure Claude Desktop (`Claude-3p`), DevTools, Turbo Mode, Plugins & Quota Bar
+## Step 3 — Claude Desktop (`Claude-3p`) Profile, Plugins & Skills
 
-1. **Always-On DevTools, Account Bypass Unlock & Non-Destructive 1P Isolation**:
-   - Write `{"allowDevTools":true}` to `%LOCALAPPDATA%\Claude-3p\developer_settings.json`.
-   - Never touch `%LOCALAPPDATA%\Claude-Data` (user's 1P profile).
-   - If **Turbo Mode** was chosen in Step 0, update `%LOCALAPPDATA%\Claude-3p\config.json` (preserving UI/window state) to set `"bypassPermissionsModeEnabled": true` and add the user's account UUID (`lastKnownAccountUuid` / `claude-code-sessions/*`) to both `"bypassPermissionsOptInByAccount"` and `"bypassPermissionsGateByAccount"` (`true`), because `Claude-3p` checks `bypassPermissionsGateByAccount[accountUuid] === true` before allowing `bypassPermissions`.
-2. **3P Managed Policy (`configLibrary\<appliedId>.json`)**:
-   - Read `appliedId` from `configLibrary\_meta.json`.
-   - Preserve `inferenceGatewayApiKey` verbatim; merge `templates/claude-desktop-3p-profile.template.json`:
-     - `inferenceGatewayBaseUrl: "http://127.0.0.1:31415"` (or the custom gateway URL discovered from the selected API software's README), `inferenceProvider: "gateway"`, `inferenceCredentialKind: "static"`, `inferenceStreamIdleTimeoutSec: 600`
-     - `modelDiscoveryEnabled: true`, `modelPrefer1mContext: true`, `defaultModelEffort: "high"`, `alwaysStartWithDefaultModel: true`
-     - `codeDefaultPermissionMode: "bypassPermissions"` (or `"acceptEdits"` / `"default"` per Step 0), `disableBypassPermissionsMode: false`, `allowUncheckedShellCommands: true` (prevents blocking on shell variables in Bash commands)
-     - `isClaudeCodeForDesktopEnabled: true`, `coworkTabEnabled: true`, `codeModeWithSandboxEnabled: true`, `disableDesktopLocalSessions: false`
-     - `developerModeEnabled: true`, `autoModeEnabled: true`, `toolSearchEnabled: true`, `promptSuggestionEnabled: true`, `projectCoordinatorEnabled: true`, `duetEnabled: true`, `workAcrossAppsEnabled: true`, `keepAwakeEnabled: true`, `userPluginMarketplacesEnabled: true`, `userPluginUploadsEnabled: true`, `skillCreationEnabled: true`, `isLocalDevMcpEnabled: true`, `isDesktopExtensionEnabled: true`, `scheduledTasksEnabled: true`
-     - All `artifacts*` flags (`artifactsEnabled`, `artifactsConnectorsEnabled`, `artifactsDesignSystemsEnabled`, `artifactsSlidesEnabled`, `artifactsDashboardEnabled`, `artifactsDocsEnabled`, `artifactsSheetsEnabled`, `artifactsClaudeEnabled`, `artifactsClaudeWebSearchEnabled`: `true`)
-     - `allowedPluginMarketplaces`: `anthropics/claude-plugins-official`, `anthropics/knowledge-work-plugins`, `anthropics/skills`
-     - `coworkEgressAllowedHosts: ["*"]`
-     - `inferenceModelPricingEnabled: true`
-   - **Desktop Composer Quota Line (`sessionStatusLine`)**: On Windows, Claude Desktop strictly rejects any `sessionStatusLine.command` not located inside `C:\Program Files\` or `C:\Program Files (x86)\`. Only include `"sessionStatusLine": { "command": "C:\\Program Files\\ClaudeStatusLine\\claude-quota-statusline.cmd" }` after running `scripts/install-desktop-statusline-admin.ps1` with UAC approval.
-3. **Sync Marketplaces, Lean Non-Bloated Plugins & Skills**:
-   - Install the 3 marketplaces (`claude-plugins-official`, `knowledge-work-plugins`, `anthropic-agent-skills`) and enable lean, non-blocking coding/LSP/doc plugins (`code-review`, `code-simplifier`, `commit-commands`, `feature-dev`, `frontend-design`, `pr-review-toolkit`, `claude-md-management`, `claude-code-setup`, `skill-creator`, `plugin-dev`, `mcp-server-dev`, `agent-sdk-dev`, `typescript-lsp`, `pyright-lsp`, `document-skills`, `cowork-plugin-management`).
-   - Keep `superpowers`, `security-guidance`, `explanatory-output-style`, `remember`, `hookify`, `ralph-loop`, and duplicate `example-skills` disabled by default (`document-skills` already bundles the same 20 skills cleanly, and per-turn Python/Bash hook plugins add Windows latency without user benefit).
-   - Mirror `~/.claude/plugins/{marketplaces,cache}` (excluding `.git`), rewrite `known_marketplaces.json` and `installed_plugins.json` paths into every `Claude-3p\local-agent-mode-sessions\<acct>\<org>\cowork_plugins`, and update `cowork_settings.json` `enabledPlugins`.
-   - Sync `skills/auto-setup-and-skills/SKILL.md` to `~/.claude/skills/` and `Claude-3p\...\skills-plugin\...\skills\`, install `templates/global-claude.template.md` as `~/.claude/CLAUDE.md`, and sync `commands/*.md` (including `/grill`, `/skill-audit`, `/handoff`, `/diff`, `/fork`, `/btw`, `/spawn`, `/turbo`, `/team`, `/plan`, `/quota`), `agents/*.md`, and `output-styles/*.md`.
+1. **DevTools & Turbo Account Unlock**: `developer_settings.json` gets `{"allowDevTools": true}` (isolated from `Claude-Data`). While Desktop is closed, `config.json` gets `bypassPermissionsModeEnabled`, `bypassPermissionsOptInByAccount[uuid]`, and `bypassPermissionsGateByAccount[uuid]` matching Step 0 `permissionMode`.
+2. **3P Managed Profile (`configLibrary\<appliedId>.json`)**: Preserves DPAPI `inferenceGatewayApiKey`, removes deprecated `coworkTabEnabled`, and applies `templates/claude-desktop-3p-profile.template.json` (`desktopHome: true`, `isClaudeCodeForDesktopEnabled: true`, `codeModeWithSandboxEnabled: true`, `codeDefaultPermissionMode`, `disableBypassPermissionsMode: false`, `allowUncheckedShellCommands`, `skipWebFetchPreflight: true`, `modelDiscoveryEnabled: true`, `modelPrefer1mContext: true`, `defaultModelEffort: "high"`, `promptSuggestionEnabled: true`, `projectCoordinatorEnabled: true`, `duetEnabled: true`, `workAcrossAppsEnabled: true`, `keepAwakeEnabled: true`, all `artifacts*` flags, `allowedPluginMarketplaces`, `coworkEgressAllowedHosts: ["*"]`, optional `sessionStatusLine` only if `C:\Program Files\ClaudeStatusLine\claude-quota-statusline.cmd` exists).
+3. **Lean Plugins & Skills Sync**: Installs official marketplaces (`claude-plugins-official`, `knowledge-work-plugins`, `anthropic-agent-skills`) and enables 16 core coding/LSP/doc plugins. Keeps `hookify`, `ralph-loop`, `superpowers`, `security-guidance`, `explanatory-output-style`, `remember`, and `example-skills` uninstalled/disabled (`document-skills` already provides the 4 Office/PDF skills cleanly, whereas `example-skills` adds 12 sample skills and `hookify`/`ralph-loop` fork Python/Bash hooks on every tool/stop in Desktop `CCD`). Mirrors `~/.claude/plugins/{marketplaces,cache}` (excluding `.git`), `known_marketplaces.json`, `installed_plugins.json`, `cowork_settings.json`, `skills/*`, and `global-claude.template.md`.
 
 ---
 
-## Step 4 — Connect Core & External Services (GitHub, Canva, Figma, Notion, Linear)
+## Step 4 — Core & External App Connectors
 
-1. **Core Stdio/Bridge Servers** (in both `~/.claude.json` and `Claude-3p\claude_desktop_config.json`):
-   - `freellmapi`: HTTP in CLI, `scripts/freellmapi-mcp-bridge.mjs` stdio bridge in Desktop (`14` tools including the `quota_screen` interactive MCP App UI at `ui://freellmapi/quota-dashboard.html`).
-   - `github`: `scripts/github-mcp-bridge.mjs` (`https://api.githubcopilot.com/mcp/` authenticated dynamically via `gh auth token`, `47` tools, zero plaintext PAT stored).
-   - `filesystem`, `memory` (`scripts/project-memory-mcp.mjs`), `sequential-thinking`, `context7`, `playwright`.
-2. **OAuth SaaS Apps (Canva, Figma, Linear, Notion, Vercel, Supabase, Cloudflare, Stripe, Sentry)**:
-   Run:
+1. **Core MCP Servers (`templates/claude-desktop-config.template.json`)**: `freellmapi` (HTTP `/mcp`: `13` tools in CLI; `scripts/freellmapi-mcp-bridge.mjs` stdio: `14` tools with `quota_screen` in Desktop), `github` (`scripts/github-mcp-bridge.mjs`, `47` tools), `memory` (`scripts/project-memory-mcp.mjs`, `9` tools), plus local `npx`/installed `~/.claude/mcp-servers/node_modules` packages (`filesystem`, `sequential-thinking`, `context7`, `playwright`).
+2. **Additional SaaS & Custom Apps**:
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\scripts\connect-service.ps1 -Service <name> [-TriggerOAuth]
+   powershell -ExecutionPolicy Bypass -File .\scripts\connect-service.ps1 -Service <name> [-TriggerOAuth] [-Url <url>] [-Command <cmd>] [-CommandArgs <args>] [-Plugin <id>]
    ```
-   This installs the official marketplace plugin, adds `"type": "http"` to CLI `~/.claude.json`, adds `"npx.cmd -y mcp-remote <url>"` to Desktop `claude_desktop_config.json` (allowing browser OAuth in 3P mode), and runs `ensure-claude-stack.ps1`.
+   Presets include `canva`, `figma`, `linear`, `notion`, `atlassian`, `vercel`, `supabase`, `cloudflare`, `stripe`, `sentry`, `github`, and `slack` (`slack` is plugin-only). Pass `-TriggerOAuth` only when completing interactive browser login, then restart Claude Desktop.
 
 ---
 
-## Step 5 — Autonomous Background Boot & Update Self-Healing
+## Step 5 — Autonomous Boot & Drift Self-Healing
 
-1. Run `scripts/register-automation.ps1` to create hidden Scheduled Tasks under `\ClaudeCode\` using `wscript.exe` + `scripts/run-hidden.vbs`:
-   - `FreeLLMAPI-Claude-Boot` (`AtLogOn`)
-   - `FreeLLMAPI-Claude-SelfHeal` (every `10` minutes)
-2. `scripts/ensure-claude-stack.ps1` only restarts FreeLLMAPI if `freeapi.db` drifted, repairs `allowDevTools`, `configLibrary`, `cowork_plugins`, `mcpServers`, `hooks`, and `skills` silently if Microsoft Store updates or config resets modify them.
-3. Launch Desktop through `scripts/launch-claude-desktop.ps1` (or Desktop/Start Menu shortcut `Claude Code (FreeLLMAPI).lnk`).
+`.\scripts\register-automation.ps1` registers hidden `\ClaudeCode\FreeLLMAPI-Claude-Boot` (`AtLogOn`) and `\ClaudeCode\FreeLLMAPI-Claude-SelfHeal` (every `10` min) via `wscript.exe` + `scripts/run-hidden.vbs`, honoring `~/.claude/setup-profile.json` and only touching `Claude-3p\config.json` when Desktop is closed. Launch Desktop via `.\scripts\launch-claude-desktop.ps1` or the Desktop shortcut.
 
 ---
 
 ## Step 6 — Mandatory Verification Gate
 
-Run:
+Ensure Claude Desktop has been launched at least once after configuration, then run:
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\verify-claude.ps1
 ```
-Confirm all checks pass (`ExitCode = 0`):
-- `/v1/models` exposes `claude-opus-4-5`, `claude-sonnet-4-5`, `claude-haiku-4-5`, and discovery aliases.
-- `/mcp` and stdio bridges return tools for FreeLLMAPI (`13`), GitHub (`47`), and per-project memory (`9`).
-- `claude auth status` reports `ANTHROPIC_API_KEY`; `claude mcp list` shows all 7 core servers `Connected`.
-- `claude -p` executes real `Read` + `Bash` tool calls with zero `[claude-code:unrecognized_model]` warnings.
-- `Claude-3p\logs\main.log` shows `allowDevTools`, `ConfigHealth`, model discovery, and `[LocalPluginsReader]` finding all installed plugins.
-- If **Turbo Mode** was selected, confirm `bypassPermissionsModeEnabled` + `bypassPermissionsGateByAccount` in `Claude-3p\config.json`, `allowUncheckedShellCommands: true` + `disableBypassPermissionsMode: false` in `configLibrary`, and `permissions.defaultMode: "bypassPermissions"` + `skipDangerousModePermissionPrompt: true` in `~/.claude/settings.json`.
-- `~/.claude/commands/{btw,spawn,fork,handoff,diff,turbo,team,plan,quota}.md`, `~/.claude/agents/{architect,implementer,reviewer,verifier}.md`, and `~/.claude/output-styles/concise-engineer.md` exist and register cleanly.
-- `SessionStart`, `PreCompact`, and `SessionEnd` hooks run cleanly with valid JSON / handoff output.
+Confirm all 8 checks pass (`ExitCode = 0`):
+- `/v1/models` exposes `claude-opus-4-5`, `claude-sonnet-4-5`, `claude-haiku-4-5`, and `10+` `claude*` aliases.
+- `/mcp` (`13` tools) and Desktop stdio bridges work (`freellmapi`: `14` tools with `quota_screen`, `github`: `47`, `memory`: `9`).
+- `claude auth status` reports `ANTHROPIC_API_KEY`; `claude mcp list` shows all 7 core servers `Connected`; `claude -p` executes `Read` + `Bash` cleanly with zero `unrecognized_model` warnings.
+- `developer_settings.json` confirms `allowDevTools: true`; `configLibrary` confirms `desktopHome: true`, `skipWebFetchPreflight: true`, and `coworkTabEnabled` absent; `main.log` shows `ConfigHealth recomputed`, `Model discovery:`, `inference apiHost=`, and `[LocalPluginsReader]` with `hookify`/`ralph-loop`/`example-skills` absent from `cowork_plugins/installed_plugins.json`.
+- `~/.claude/commands/{btw,diff,fork,grill,handoff,plan,quota,skill-audit,spawn,team,turbo}.md`, `~/.claude/agents/{architect,implementer,reviewer,verifier}.md`, and `~/.claude/output-styles/concise-engineer.md` exist.
+- `SessionStart`, `PreCompact`, and `SessionEnd` hooks pass verification.

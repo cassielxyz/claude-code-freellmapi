@@ -4,6 +4,9 @@ param()
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $settingsPath = Join-Path $env:USERPROFILE ".claude\settings.json"
+$nodeCmd = Get-Command node -ErrorAction SilentlyContinue
+$nodeExe = if ($nodeCmd -and $nodeCmd.Source) { $nodeCmd.Source } else { "C:\Program Files\nodejs\node.exe" }
+if (-not (Test-Path $nodeExe)) { throw "Node.js binary not found on PATH or at $nodeExe" }
 $settings = Get-Content -Raw $settingsPath | ConvertFrom-Json
 $token = $settings.env.ANTHROPIC_AUTH_TOKEN
 
@@ -117,8 +120,16 @@ $cfg3p = Get-Content -Raw (Join-Path $env:LOCALAPPDATA "Claude-3p\config.json") 
 if (-not $dev.allowDevTools) { throw "allowDevTools is not enabled" }
 if (-not $prof.allowedPluginMarketplaces) { throw "allowedPluginMarketplaces missing in 3P profile" }
 if ($settings.permissions.defaultMode -ne "bypassPermissions" -or -not $settings.skipDangerousModePermissionPrompt -or -not $settings.alwaysThinkingEnabled -or -not $settings.respectGitignore -or -not $settings.skipWebFetchPreflight -or $settings.skillListingBudgetFraction -ne 0.015 -or $settings.skillListingMaxDescChars -ne 140) { throw "CLI/Settings turbo, budget, or quality flags not configured" }
-if ($prof.codeDefaultPermissionMode -ne "bypassPermissions" -or -not $prof.allowUncheckedShellCommands -or $prof.disableBypassPermissionsMode -ne $false -or -not $prof.skipWebFetchPreflight) { throw "Claude-3p bypassPermissions / allowUncheckedShellCommands / skipWebFetchPreflight not enabled in profile" }
+if ($prof.codeDefaultPermissionMode -ne "bypassPermissions" -or -not $prof.allowUncheckedShellCommands -or $prof.disableBypassPermissionsMode -ne $false -or -not $prof.skipWebFetchPreflight -or -not $prof.desktopHome -or ($prof.PSObject.Properties.Name -contains "coworkTabEnabled")) { throw "Claude-3p bypassPermissions / allowUncheckedShellCommands / skipWebFetchPreflight / desktopHome invalid in profile" }
 if (-not $cfg3p.bypassPermissionsModeEnabled) { throw "Claude-3p config.json bypassPermissionsModeEnabled not enabled" }
+$lamRoot = Join-Path $env:LOCALAPPDATA "Claude-3p\local-agent-mode-sessions"
+$coworkIp = Get-ChildItem $lamRoot -Recurse -Filter "installed_plugins.json" -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($coworkIp) {
+  $coworkIpObj = Get-Content -Raw $coworkIp.FullName | ConvertFrom-Json
+  foreach ($pruned in @("hookify@claude-plugins-official", "ralph-loop@claude-plugins-official", "example-skills@anthropic-agent-skills")) {
+    if ($coworkIpObj.plugins.PSObject.Properties.Name -contains $pruned) { throw "Pruned plugin still in Desktop cowork_plugins: $pruned" }
+  }
+}
 foreach ($cmdName in @("btw", "diff", "fork", "grill", "handoff", "plan", "quota", "skill-audit", "spawn", "team", "turbo")) {
   $cmdPath = Join-Path $env:USERPROFILE ".claude\commands\$cmdName.md"
   if (-not (Test-Path $cmdPath)) { throw "Missing slash command file: $cmdPath" }
@@ -152,7 +163,7 @@ $slInput = @{
   workspace = @{ current_dir = $repoRoot }
   cost = @{ total_cost_usd = 0.00 }
 } | ConvertTo-Json -Compress
-$slSample = $slInput | & "C:\Program Files\nodejs\node.exe" $statusScript
+$slSample = $slInput | & $nodeExe $statusScript
 if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($slSample) -or ($slSample -notmatch "FreeLLMAPI:") -or ($slSample -notmatch "Ctx:42%")) {
   throw "StatusLine script failed: $slSample"
 }
@@ -202,14 +213,16 @@ if (Test-Path $desktopWrapper) {
 
 Write-Host "`n=== 8. Per-Project Memory Hooks, Auto-Memory & Auto-Skill Architecture ==="
 $hookPath = Join-Path $repoRoot "scripts\project-context-hook.mjs"
-$ssOut = ('{"hook_event_name":"SessionStart","cwd":' + ($repoRoot | ConvertTo-Json) + '}') | & "C:\Program Files\nodejs\node.exe" $hookPath | ConvertFrom-Json
+$ssOut = ('{"hook_event_name":"SessionStart","cwd":' + ($repoRoot | ConvertTo-Json) + '}') | & $nodeExe $hookPath | ConvertFrom-Json
 if (-not $ssOut.hookSpecificOutput.additionalContext -or $ssOut.hookSpecificOutput.hookEventName -ne "SessionStart") {
   throw "SessionStart hook output invalid"
 }
-$pcOut = ('{"hook_event_name":"PreCompact","cwd":' + ($repoRoot | ConvertTo-Json) + '}') | & "C:\Program Files\nodejs\node.exe" $hookPath | ConvertFrom-Json
+$pcOut = ('{"hook_event_name":"PreCompact","cwd":' + ($repoRoot | ConvertTo-Json) + '}') | & $nodeExe $hookPath | ConvertFrom-Json
 if (-not $pcOut.hookSpecificOutput.additionalContext -or $pcOut.hookSpecificOutput.hookEventName -ne "PreCompact") {
   throw "PreCompact hook output invalid"
 }
+('{"hook_event_name":"SessionEnd","cwd":' + ($repoRoot | ConvertTo-Json) + '}') | & $nodeExe $hookPath | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "SessionEnd hook failed with exit $LASTEXITCODE" }
 $slug = ([System.IO.Path]::GetFullPath($repoRoot)) -replace '[:\\/ ]', '-'
 $slugMem = Join-Path $env:USERPROFILE ".claude\projects\$slug\memory\MEMORY.md"
 $autoSkill = Join-Path $env:USERPROFILE ".claude\skills\auto-setup-and-skills\SKILL.md"

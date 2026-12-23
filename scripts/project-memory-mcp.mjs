@@ -25,7 +25,13 @@ function isProjectDirectory(cwd) {
   const resolved = path.resolve(cwd).toLowerCase();
   const homeLower = path.resolve(HOME).toLowerCase();
   if (resolved === homeLower) return false;
-  if (resolved.endsWith("\\system32") || resolved === "c:\\" || resolved === "c:\\windows") {
+  if (
+    resolved.endsWith("\\system32") ||
+    resolved === "c:\\" ||
+    resolved === "c:\\windows" ||
+    resolved.includes("\\windowsapps\\") ||
+    resolved.includes("\\appdata\\local\\programs\\")
+  ) {
     return false;
   }
   return true;

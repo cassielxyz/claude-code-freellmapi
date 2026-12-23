@@ -260,7 +260,7 @@ function renderQuotaDashboardHtml(initialSnapshot) {
 </div>
 <script>
 let snap = ${safeJson};
-const EXCLUDED = new Set(["google", "llmkiwi", "aihorde"]);
+const EXCLUDED = new Set(["llmkiwi", "aihorde"]);
 
 function fmtTok(n) {
   if (!Number.isFinite(n) || n <= 0) return "0";

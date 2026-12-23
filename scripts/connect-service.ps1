@@ -87,7 +87,10 @@ if desk_entry and os.path.exists(os.path.dirname(dcfg_path)):
     dc.setdefault("mcpServers", {})[name] = desk_entry
     save_json(dcfg_path, dc)
 print(f"Configured MCP server '{name}' ({mode}).")
-'@ | python - $key $preset.Type ($preset.Url ?? "") ($preset.Command ?? "") ($preset.Args | ConvertTo-Json -Compress) $claudeJsonPath $desktopCfgPath (Join-Path $repoRoot "scripts\github-mcp-bridge.mjs")
+$urlArg = if ($preset.Url) { $preset.Url } else { "" }
+$cmdArg = if ($preset.Command) { $preset.Command } else { "" }
+$argsJson = if ($preset.Args) { $preset.Args | ConvertTo-Json -Compress } else { "[]" }
+'@ | python - $key $preset.Type $urlArg $cmdArg $argsJson $claudeJsonPath $desktopCfgPath (Join-Path $repoRoot "scripts\github-mcp-bridge.mjs")
 
 if ($TriggerOAuth -and $preset.Type -eq "remote") {
   Write-Host "[3/4] Opening browser OAuth via mcp-remote for $($preset.Url)..."

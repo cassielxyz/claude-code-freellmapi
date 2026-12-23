@@ -3,7 +3,7 @@
 </div>
 
 <p align="left">
-  <a href="https://github.com/cassielxyz/claude-code-freellmapi/releases"><img src="https://img.shields.io/badge/Release-v1.0.4-F43F5E?style=flat-square" alt="Release v1.0.4" /></a>
+  <a href="https://github.com/cassielxyz/claude-code-freellmapi/releases"><img src="https://img.shields.io/badge/Release-v1.0.5-F43F5E?style=flat-square" alt="Release v1.0.5" /></a>
   <a href="#model-routing"><img src="https://img.shields.io/badge/Gateway-FreeLLMAPI_31415-F59E0B?style=flat-square" alt="FreeLLMAPI Gateway" /></a>
   <a href="#multi-agent-and-og-desktop-parity"><img src="https://img.shields.io/badge/Multi--Agent-Agent_Teams_%2B_Subagents-10B981?style=flat-square" alt="Multi-Agent Teams" /></a>
   <a href="#architecture"><img src="https://img.shields.io/badge/Desktop-Claude_3P_%2B_DevTools-06B6D4?style=flat-square" alt="Claude Desktop 3P" /></a>
@@ -99,8 +99,8 @@ Claude Desktop 3P (`Claude-3p`) enables full local agent parity while separating
 
 - **Subagents & Agent Teams**: Native `Agent` background workers (`CLAUDE_CODE_SUBAGENT_MODEL=claude-haiku-4-5`), 4 synced specialist subagents (`architect`, `implementer`, `reviewer`, `verifier` in `agents/`), plus `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` (`teammateMode: "in-process"`) run multi-agent teams across both CLI and Desktop `</>` sessions without tmux.
 - **Turbo Mode & Community Slash Workflows**: Enables `bypassPermissions`, `skipDangerousModePermissionPrompt`, `allowUncheckedShellCommands`, `alwaysThinkingEnabled`, `respectGitignore`, `skipWebFetchPreflight`, `ENABLE_TOOL_SEARCH=true`, `skillListingBudgetFraction=0.015`, and `Claude-3p` account bypass gates (`config.json`), alongside synced slash commands (`/btw`, `/spawn`, `/fork`, `/handoff`, `/diff`, `/grill`, `/skill-audit`, `/turbo`, `/team`, `/plan`, `/quota`) and `Concise Engineer` output style (`output-styles/`).
-- **Lean, Deduplicated Plugin Footprint**: Keeps all 3 official marketplaces cached while disabling duplicate (`example-skills`, which duplicates `document-skills`'s 20 skills) and per-tool Python/Bash fork plugins (`hookify`, `ralph-loop`) by default so startup token overhead and Windows turn latency stay low.
-- **Desktop Workspace Features**: `</>` Code sessions, Git worktrees, side sessions, Cowork tasks, Artifacts (`artifacts*` flags), `modelPrefer1mContext`, `defaultModelEffort: "high"`, prompt suggestions, project coordinator, and `Scheduled` tasks are all enabled.
+- **Lean, Deduplicated Plugin Footprint**: Keeps all 3 official marketplaces cached while uninstalling high-bloat/per-tool hook packs (`example-skills` — 12 sample skills overlapping `frontend-design`/`skill-creator` — plus `hookify` and `ralph-loop`) so both CLI and Desktop (`CCD`) run strictly the 16 lean core plugins without Python/Bash hook forks on every turn.
+- **Desktop Workspace Features**: `</>` Code sessions, Git worktrees, side sessions, `desktopHome`, Artifacts (`artifacts*` flags), `modelPrefer1mContext`, `defaultModelEffort: "high"`, prompt suggestions, project coordinator, and `Scheduled` tasks are all enabled.
 - **1P-Only Scope Note**: Features tied strictly to `claude.ai` cloud accounts in Anthropic's schema (`isDesktopExtensionDirectoryEnabled`, `disableConnectorSignInInApp`, cloud `claude.ai/code` VMs, and screen themes) do not run in 3P gateway mode; remote SaaS connectors use local `mcp-remote` OAuth bridges instead.
 
 ---
@@ -109,10 +109,10 @@ Claude Desktop 3P (`Claude-3p`) enables full local agent parity while separating
 
 1. **Zero Cross-Project Context Bleed**:
    - **Auto-Memory & Auto-Dream** store structured notes per repository in `~/.claude/projects/<project-slug>/memory/MEMORY.md`.
-   - **Lifecycle Hooks** (`scripts/project-context-hook.mjs`) execute natively on Node.js (`SessionStart` and `PreCompact` only, avoiding slow per-prompt bash forks on Windows) to inject active repo state and snapshot branch context before compaction.
+   - **Lifecycle Hooks** (`scripts/project-context-hook.mjs`) execute natively on Node.js (`SessionStart`, `PreCompact`, and `SessionEnd`, avoiding slow per-prompt bash forks on Windows) to inject active repo state and snapshot branch context before compaction and on session close.
    - **Isolated Knowledge Graph** (`scripts/project-memory-mcp.mjs`) binds `@modelcontextprotocol/server-memory` dynamically to each project's `knowledge-graph.jsonl`.
 2. **Prompt-Driven Skill & App Installation**:
-   - Bundled skill packs (`document-skills`, `example-skills`, `superpowers`, `cowork-plugin-management`, `code-review`, `feature-dev`, `pr-review-toolkit`, `typescript-lsp`, `pyright-lsp`) plus `skills/auto-setup-and-skills/SKILL.md` and `templates/global-claude.template.md` allow Claude to install skills (`claude plugin install`, `npx -y skills add ...`, `~/.agents/skills`) and external services cleanly on request.
+   - Lean bundled skill & plugin packs (`document-skills`, `cowork-plugin-management`, `code-review`, `code-simplifier`, `commit-commands`, `feature-dev`, `frontend-design`, `pr-review-toolkit`, `typescript-lsp`, `pyright-lsp`) plus `skills/auto-setup-and-skills/SKILL.md` and `templates/global-claude.template.md` allow Claude to install skills (`claude plugin install`, `npx -y skills add ...`, `~/.agents/skills`) and external services cleanly on request.
 
 ---
 

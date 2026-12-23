@@ -34,8 +34,17 @@ function Test-FreeLLMAPIUp {
   }
 }
 
+# 0. Respect Step 0 user intent manifest if present
+$setupProfilePath = Join-Path $env:USERPROFILE ".claude\setup-profile.json"
+$setupProfile = $null
+if (Test-Path $setupProfilePath) {
+  try { $setupProfile = Get-Content -Raw $setupProfilePath | ConvertFrom-Json } catch {}
+}
+$isFreeLLMAPI = (-not $setupProfile) -or (-not $setupProfile.gatewayType) -or ($setupProfile.gatewayType -eq "freellmapi")
+$desktopRunning = [bool](Get-Process claude -ErrorAction SilentlyContinue)
+
 # 1. Ensure FreeLLMAPI config suppresses welcome popup on background boot
-if (Test-Path $freeCfgPath) {
+if ($isFreeLLMAPI -and (Test-Path $freeCfgPath)) {
   try {
     $fc = Get-Content -Raw $freeCfgPath | ConvertFrom-Json
     if (-not $fc.launchDashboardShown) {
@@ -46,7 +55,7 @@ if (Test-Path $freeCfgPath) {
 }
 
 # 2. Ensure FreeLLMAPI DB routing/aliases/MCP/provider exclusions match without unnecessary restarts
-if (Test-Path $freeDb) {
+if ($isFreeLLMAPI -and (Test-Path $freeDb)) {
   $driftCheck = @'
 import json, sqlite3, sys
 
@@ -108,7 +117,7 @@ print("DRIFT:" + ",".join(drifted) if drifted else "CLEAN")
 }
 
 # 3. Ensure FreeLLMAPI.exe is running in background tray
-if (-not (Test-FreeLLMAPIUp)) {
+if ($isFreeLLMAPI -and -not (Test-FreeLLMAPIUp)) {
   if (Test-Path $freeExe) {
     Write-Log "[ensure] Starting FreeLLMAPI in background..."
     Start-Process -FilePath $freeExe -WindowStyle Minimized | Out-Null
@@ -119,17 +128,21 @@ if (-not (Test-FreeLLMAPIUp)) {
   }
 }
 
+$desktopRunningFlag = if ($desktopRunning) { "1" } else { "0" }
 # 4. Non-destructive drift-check and self-heal for CLI + Claude Desktop 3P
 @'
 import json, os, shutil, sqlite3, sys
 
-repo_root, free_db, status_script, wrapper_cmd = sys.argv[1:5]
+repo_root, free_db, status_script, wrapper_cmd, desktop_running_flag = sys.argv[1:6]
+desktop_running = (desktop_running_flag == "1")
 home = os.environ.get("USERPROFILE") or os.path.expanduser("~")
 local_app = os.environ.get("LOCALAPPDATA") or os.path.join(home, "AppData", "Local")
 claude_dir = os.path.join(home, ".claude")
 mcp_nm = os.path.join(claude_dir, "mcp-servers", "node_modules")
 claude_files = os.path.join(home, "Claude")
-proj_dir = os.path.join(home, "Documents", "github projects")
+setup_prof_path = os.path.join(claude_dir, "setup-profile.json")
+default_gh_dir = os.path.join(home, "Documents", "github projects")
+proj_dir = default_gh_dir if os.path.isdir(default_gh_dir) else home
 mem_file = os.path.join(claude_dir, "mcp-memory.jsonl")
 bridge_path = os.path.join(repo_root, "scripts", "freellmapi-mcp-bridge.mjs")
 gh_bridge_path = os.path.join(repo_root, "scripts", "github-mcp-bridge.mjs")
@@ -152,9 +165,21 @@ def write_if_changed(path, obj):
                 return False
     except Exception:
         pass
-    with open(path, "w", encoding="utf-8") as f:
+    tmp = f"{path}.tmp.{os.getpid()}"
+    with open(tmp, "w", encoding="utf-8") as f:
         f.write(new_txt)
+    os.replace(tmp, path)
     return True
+
+setup_prof = load_json(setup_prof_path, {})
+if not isinstance(setup_prof, dict):
+    setup_prof = {}
+gateway_type = setup_prof.get("gatewayType") or "freellmapi"
+desired_perm_mode = setup_prof.get("permissionMode") or "bypassPermissions"
+if isinstance(setup_prof.get("projectsDir"), str) and setup_prof["projectsDir"].strip():
+    proj_dir = setup_prof["projectsDir"].strip()
+os.makedirs(proj_dir, exist_ok=True)
+os.makedirs(claude_files, exist_ok=True)
 
 def expand_tpl(path):
     with open(path, "r", encoding="utf-8") as f:
@@ -172,9 +197,9 @@ def expand_tpl(path):
     )
     return raw
 
-# Fetch FreeLLMAPI token
+# Fetch FreeLLMAPI token only when using FreeLLMAPI gateway
 token = None
-if os.path.exists(free_db):
+if gateway_type == "freellmapi" and os.path.exists(free_db):
     conn = sqlite3.connect(free_db)
     row = conn.execute("SELECT value FROM settings WHERE key='unified_api_key'").fetchone()
     conn.close()
@@ -187,18 +212,26 @@ tpl_settings_raw = expand_tpl(os.path.join(repo_root, "templates", "claude-setti
 if token:
     tpl_settings_raw = tpl_settings_raw.replace("${FREELLMAPI_API_KEY}", token)
 tpl_settings = json.loads(tpl_settings_raw)
+tpl_settings.setdefault("permissions", {})["defaultMode"] = desired_perm_mode
+if desired_perm_mode != "bypassPermissions":
+    tpl_settings["skipDangerousModePermissionPrompt"] = False
 cur_settings = load_json(settings_path, {})
 if not isinstance(cur_settings, dict):
     cur_settings = {}
 changed_settings = False
 cur_env = cur_settings.setdefault("env", {})
 for k, v in tpl_settings.get("env", {}).items():
-    if k == "ANTHROPIC_AUTH_TOKEN" and not token:
+    if k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN") and not token:
+        continue
+    if gateway_type != "freellmapi" and k in ("ANTHROPIC_BASE_URL", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL", "CLAUDE_CODE_SUBAGENT_MODEL", "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY"):
         continue
     if cur_env.get(k) != v:
         cur_env[k] = v
         changed_settings = True
-for k in ("model", "alwaysThinkingEnabled", "skipDangerousModePermissionPrompt", "respectGitignore", "enableAllProjectMcpServers", "showClearContextOnPlanAccept", "promptSuggestionEnabled", "awaySummaryEnabled", "skipWebFetchPreflight", "skillListingBudgetFraction", "skillListingMaxDescChars", "bashOutputMaxChars", "cleanupPeriodDays", "permissions", "extraKnownMarketplaces", "modelSettings", "statusLine", "autoMemoryEnabled", "autoDreamEnabled", "teammateMode", "fileCheckpointingEnabled", "todoFeatureEnabled", "showTurnDuration", "terminalProgressBarEnabled", "hooks"):
+sync_keys = ["alwaysThinkingEnabled", "skipDangerousModePermissionPrompt", "respectGitignore", "enableAllProjectMcpServers", "showClearContextOnPlanAccept", "promptSuggestionEnabled", "awaySummaryEnabled", "skipWebFetchPreflight", "skillListingBudgetFraction", "skillListingMaxDescChars", "bashOutputMaxChars", "cleanupPeriodDays", "permissions", "extraKnownMarketplaces", "autoMemoryEnabled", "autoDreamEnabled", "teammateMode", "fileCheckpointingEnabled", "todoFeatureEnabled", "showTurnDuration", "terminalProgressBarEnabled", "hooks", "theme"]
+if gateway_type == "freellmapi":
+    sync_keys.extend(["model", "modelSettings", "statusLine"])
+for k in sync_keys:
     if k in tpl_settings and cur_settings.get(k) != tpl_settings[k]:
         cur_settings[k] = tpl_settings[k]
         changed_settings = True
@@ -248,33 +281,35 @@ if cj_changed:
 # C. Claude Desktop 3P (~AppData\Local\Claude-3p)
 claude3p = os.path.join(local_app, "Claude-3p")
 if os.path.isdir(claude3p):
-    # C0. Keep Turbo / Bypass permissions unlocked for Desktop Code sessions
-    cfg_path = os.path.join(claude3p, "config.json")
-    cur_cfg = load_json(cfg_path, {})
-    if isinstance(cur_cfg, dict):
-        accts = set()
-        if isinstance(cur_cfg.get("lastKnownAccountUuid"), str) and cur_cfg["lastKnownAccountUuid"].strip():
-            accts.add(cur_cfg["lastKnownAccountUuid"].strip())
-        sess_root = os.path.join(claude3p, "claude-code-sessions")
-        if os.path.isdir(sess_root):
-            for d in os.listdir(sess_root):
-                if len(d) >= 32 and "-" in d and os.path.isdir(os.path.join(sess_root, d)):
-                    accts.add(d)
-        cfg_changed = False
-        if cur_cfg.get("bypassPermissionsModeEnabled") is not True:
-            cur_cfg["bypassPermissionsModeEnabled"] = True
-            cfg_changed = True
-        opt_in = cur_cfg.setdefault("bypassPermissionsOptInByAccount", {})
-        gate = cur_cfg.setdefault("bypassPermissionsGateByAccount", {})
-        for a in accts:
-            if opt_in.get(a) is not True:
-                opt_in[a] = True
+    # C0. Sync Turbo / Bypass permissions cleanly only when Desktop isn't holding config.json in memory
+    if not desktop_running:
+        cfg_path = os.path.join(claude3p, "config.json")
+        cur_cfg = load_json(cfg_path, {})
+        if isinstance(cur_cfg, dict):
+            accts = set()
+            if isinstance(cur_cfg.get("lastKnownAccountUuid"), str) and cur_cfg["lastKnownAccountUuid"].strip():
+                accts.add(cur_cfg["lastKnownAccountUuid"].strip())
+            sess_root = os.path.join(claude3p, "claude-code-sessions")
+            if os.path.isdir(sess_root):
+                for d in os.listdir(sess_root):
+                    if len(d) >= 32 and "-" in d and os.path.isdir(os.path.join(sess_root, d)):
+                        accts.add(d)
+            enable_bypass = (desired_perm_mode == "bypassPermissions")
+            cfg_changed = False
+            if cur_cfg.get("bypassPermissionsModeEnabled") is not enable_bypass:
+                cur_cfg["bypassPermissionsModeEnabled"] = enable_bypass
                 cfg_changed = True
-            if gate.get(a) is not True:
-                gate[a] = True
-                cfg_changed = True
-        if cfg_changed:
-            write_if_changed(cfg_path, cur_cfg)
+            opt_in = cur_cfg.setdefault("bypassPermissionsOptInByAccount", {})
+            gate = cur_cfg.setdefault("bypassPermissionsGateByAccount", {})
+            for a in accts:
+                if opt_in.get(a) is not enable_bypass:
+                    opt_in[a] = enable_bypass
+                    cfg_changed = True
+                if gate.get(a) is not enable_bypass:
+                    gate[a] = enable_bypass
+                    cfg_changed = True
+            if cfg_changed:
+                write_if_changed(cfg_path, cur_cfg)
 
     # C1. Always keep DevTools enabled
     dev_path = os.path.join(claude3p, "developer_settings.json")
@@ -294,11 +329,20 @@ if os.path.isdir(claude3p):
         tpl_prof = load_json(os.path.join(repo_root, "templates", "claude-desktop-3p-profile.template.json"), {})
         if isinstance(cur_prof, dict) and isinstance(tpl_prof, dict):
             prof_changed = False
+            if "coworkTabEnabled" in cur_prof:
+                del cur_prof["coworkTabEnabled"]
+                prof_changed = True
             for k, v in tpl_prof.items():
                 if k == "inferenceGatewayApiKey":
                     continue
-                if k == "sessionStatusLine":
-                    if os.path.exists(wrapper_cmd):
+                if gateway_type != "freellmapi" and k == "inferenceGatewayBaseUrl":
+                    continue
+                if k == "codeDefaultPermissionMode":
+                    v = desired_perm_mode
+                elif k == "allowUncheckedShellCommands":
+                    v = (desired_perm_mode == "bypassPermissions")
+                elif k == "sessionStatusLine":
+                    if gateway_type == "freellmapi" and os.path.exists(wrapper_cmd):
                         desired_sl = {"command": wrapper_cmd}
                         if cur_prof.get("sessionStatusLine") != desired_sl:
                             cur_prof["sessionStatusLine"] = desired_sl
@@ -374,6 +418,9 @@ if os.path.isdir(claude3p):
                     write_if_changed(os.path.join(cw_plugins, "known_marketplaces.json"), km_copy)
                 if isinstance(src_ip, dict):
                     ip_copy = json.loads(json.dumps(src_ip))
+                    if isinstance(ip_copy.get("plugins"), dict):
+                        for bp in blocked_hook_plugins:
+                            ip_copy["plugins"].pop(bp, None)
                     dst_cache = os.path.join(cw_plugins, "cache")
                     for entries in ip_copy.get("plugins", {}).values():
                         for entry in entries:
@@ -413,7 +460,7 @@ if os.path.isfile(global_md_src):
 
 skills_root = os.path.join(repo_root, "skills")
 if os.path.isdir(skills_root):
-    sp_root = os.path.join(claude3p, "local-agent-mode-sessions", "skills-plugin", "00000000-0000-4000-8000-000000000001")
+    sp_root = os.path.join(claude3p, "local-agent-mode-sessions", "skills-plugin")
     for skill_name in os.listdir(skills_root):
         s_src = os.path.join(skills_root, skill_name)
         if not os.path.isdir(s_src):
@@ -422,10 +469,14 @@ if os.path.isdir(skills_root):
         os.makedirs(os.path.dirname(s_dst), exist_ok=True)
         shutil.copytree(s_src, s_dst, dirs_exist_ok=True)
         if os.path.isdir(sp_root):
-            for org_dir in os.listdir(sp_root):
-                sp_skills = os.path.join(sp_root, org_dir, "skills")
-                if os.path.isdir(sp_skills):
-                    shutil.copytree(s_src, os.path.join(sp_skills, skill_name), dirs_exist_ok=True)
+            for acct_id in os.listdir(sp_root):
+                acct_sp = os.path.join(sp_root, acct_id)
+                if not os.path.isdir(acct_sp):
+                    continue
+                for org_dir in os.listdir(acct_sp):
+                    sp_skills = os.path.join(acct_sp, org_dir, "skills")
+                    if os.path.isdir(sp_skills):
+                        shutil.copytree(s_src, os.path.join(sp_skills, skill_name), dirs_exist_ok=True)
 
 # E. Sync custom slash commands, specialist subagents, and output styles
 for folder_name in ("commands", "agents", "output-styles"):
@@ -450,6 +501,6 @@ for folder_name in ("commands", "agents", "output-styles"):
                         f.write(s_txt)
             except Exception:
                 shutil.copy2(sp, dp)
-'@ | python - $repoRoot $freeDb $statusScriptPath $desktopWrapperCmd
+'@ | python - $repoRoot $freeDb $statusScriptPath $desktopWrapperCmd $desktopRunningFlag
 
 Write-Log "[ensure] Claude + FreeLLMAPI stack verified and synchronized."

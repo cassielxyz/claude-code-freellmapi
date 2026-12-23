@@ -4,7 +4,8 @@ param()
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $statusScript = Join-Path $repoRoot "scripts\freellmapi-statusline.mjs"
-$nodeExe = "C:\Program Files\nodejs\node.exe"
+$nodeCmd = Get-Command node -ErrorAction SilentlyContinue
+$nodeExe = if ($nodeCmd -and $nodeCmd.Source) { $nodeCmd.Source } else { "C:\Program Files\nodejs\node.exe" }
 $targetDir = "C:\Program Files\ClaudeStatusLine"
 $targetCmd = Join-Path $targetDir "claude-quota-statusline.cmd"
 
