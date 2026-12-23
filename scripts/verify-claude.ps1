@@ -116,10 +116,10 @@ $dev = Get-Content -Raw $devPath | ConvertFrom-Json
 $cfg3p = Get-Content -Raw (Join-Path $env:LOCALAPPDATA "Claude-3p\config.json") | ConvertFrom-Json
 if (-not $dev.allowDevTools) { throw "allowDevTools is not enabled" }
 if (-not $prof.allowedPluginMarketplaces) { throw "allowedPluginMarketplaces missing in 3P profile" }
-if ($settings.permissions.defaultMode -ne "bypassPermissions" -or -not $settings.skipDangerousModePermissionPrompt -or -not $settings.alwaysThinkingEnabled -or -not $settings.respectGitignore -or -not $settings.skipWebFetchPreflight) { throw "CLI/Settings turbo/quality flags not enabled" }
+if ($settings.permissions.defaultMode -ne "bypassPermissions" -or -not $settings.skipDangerousModePermissionPrompt -or -not $settings.alwaysThinkingEnabled -or -not $settings.respectGitignore -or -not $settings.skipWebFetchPreflight -or $settings.skillListingBudgetFraction -ne 0.015 -or $settings.skillListingMaxDescChars -ne 140) { throw "CLI/Settings turbo, budget, or quality flags not configured" }
 if ($prof.codeDefaultPermissionMode -ne "bypassPermissions" -or -not $prof.allowUncheckedShellCommands -or $prof.disableBypassPermissionsMode -ne $false -or -not $prof.skipWebFetchPreflight) { throw "Claude-3p bypassPermissions / allowUncheckedShellCommands / skipWebFetchPreflight not enabled in profile" }
 if (-not $cfg3p.bypassPermissionsModeEnabled) { throw "Claude-3p config.json bypassPermissionsModeEnabled not enabled" }
-foreach ($cmdName in @("btw", "spawn", "turbo", "team", "plan", "quota", "handoff", "diff", "fork")) {
+foreach ($cmdName in @("btw", "diff", "fork", "grill", "handoff", "plan", "quota", "skill-audit", "spawn", "team", "turbo")) {
   $cmdPath = Join-Path $env:USERPROFILE ".claude\commands\$cmdName.md"
   if (-not (Test-Path $cmdPath)) { throw "Missing slash command file: $cmdPath" }
 }

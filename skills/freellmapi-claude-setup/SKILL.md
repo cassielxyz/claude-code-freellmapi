@@ -86,7 +86,7 @@ Populate `~/.claude/settings.json` from `templates/claude-settings.template.json
    - `ANTHROPIC_MODEL = "claude-sonnet-4-5"`, `ANTHROPIC_DEFAULT_OPUS_MODEL = "claude-opus-4-5"`, `ANTHROPIC_DEFAULT_SONNET_MODEL = "claude-sonnet-4-5"`, `ANTHROPIC_DEFAULT_HAIKU_MODEL = "claude-haiku-4-5"`
    - `CLAUDE_CODE_SUBAGENT_MODEL = "claude-haiku-4-5"`
    - `CLAUDE_CODE_AUTO_COMPACT_WINDOW = "160000"`, `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY = "1"`, `CLAUDE_CODE_AUTO_MODE_SERVER = "0"`, `ENABLE_TOOL_SEARCH = "true"` (defers large MCP schemas on gateway sessions to avoid token bloat).
-   - Top-level quality & responsiveness flags: `"alwaysThinkingEnabled": true`, `"respectGitignore": true`, `"enableAllProjectMcpServers": true`, `"showClearContextOnPlanAccept": true`, `"promptSuggestionEnabled": true`, `"awaySummaryEnabled": true`, `"skipWebFetchPreflight": true`.
+   - Top-level quality, context-budget & responsiveness flags: `"alwaysThinkingEnabled": true`, `"respectGitignore": true`, `"enableAllProjectMcpServers": true`, `"showClearContextOnPlanAccept": true`, `"promptSuggestionEnabled": true`, `"awaySummaryEnabled": true`, `"skipWebFetchPreflight": true`, `"skillListingBudgetFraction": 0.015`, `"skillListingMaxDescChars": 140`, `"bashOutputMaxChars": 20000`, `"cleanupPeriodDays": 30`.
 2. **Multi-Agent Support (`Agent` Subagents + Agent Teams)**:
    - Set `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = "1"` in `env`.
    - Set `"teammateMode": "in-process"` at top level (runs parallel lead/teammate swarms inside Windows terminals and Desktop Code sessions without needing `tmux`).
@@ -124,10 +124,11 @@ Populate `~/.claude/settings.json` from `templates/claude-settings.template.json
      - `coworkEgressAllowedHosts: ["*"]`
      - `inferenceModelPricingEnabled: true`
    - **Desktop Composer Quota Line (`sessionStatusLine`)**: On Windows, Claude Desktop strictly rejects any `sessionStatusLine.command` not located inside `C:\Program Files\` or `C:\Program Files (x86)\`. Only include `"sessionStatusLine": { "command": "C:\\Program Files\\ClaudeStatusLine\\claude-quota-statusline.cmd" }` after running `scripts/install-desktop-statusline-admin.ps1` with UAC approval.
-3. **Sync Marketplaces, Plugins & Skills**:
-   - Install clean marketplaces and non-blocking dev/LSP/doc plugins (`code-review`, `code-simplifier`, `commit-commands`, `feature-dev`, `frontend-design`, `pr-review-toolkit`, `claude-md-management`, `claude-code-setup`, `hookify`, `skill-creator`, `ralph-loop`, `plugin-dev`, `mcp-server-dev`, `agent-sdk-dev`, `typescript-lsp`, `pyright-lsp`, `document-skills`, `example-skills`, `cowork-plugin-management`). Do **not** enable `superpowers` (forces skill invocation on simple `"hi"` chats) or `security-guidance` / `remember` (run bash/python hooks on every prompt).
+3. **Sync Marketplaces, Lean Non-Bloated Plugins & Skills**:
+   - Install the 3 marketplaces (`claude-plugins-official`, `knowledge-work-plugins`, `anthropic-agent-skills`) and enable lean, non-blocking coding/LSP/doc plugins (`code-review`, `code-simplifier`, `commit-commands`, `feature-dev`, `frontend-design`, `pr-review-toolkit`, `claude-md-management`, `claude-code-setup`, `skill-creator`, `plugin-dev`, `mcp-server-dev`, `agent-sdk-dev`, `typescript-lsp`, `pyright-lsp`, `document-skills`, `cowork-plugin-management`).
+   - Keep `superpowers`, `security-guidance`, `explanatory-output-style`, `remember`, `hookify`, `ralph-loop`, and duplicate `example-skills` disabled by default (`document-skills` already bundles the same 20 skills cleanly, and per-turn Python/Bash hook plugins add Windows latency without user benefit).
    - Mirror `~/.claude/plugins/{marketplaces,cache}` (excluding `.git`), rewrite `known_marketplaces.json` and `installed_plugins.json` paths into every `Claude-3p\local-agent-mode-sessions\<acct>\<org>\cowork_plugins`, and update `cowork_settings.json` `enabledPlugins`.
-   - Sync `skills/auto-setup-and-skills/SKILL.md` to `~/.claude/skills/` and `Claude-3p\...\skills-plugin\...\skills\`, and install `templates/global-claude.template.md` as `~/.claude/CLAUDE.md`.
+   - Sync `skills/auto-setup-and-skills/SKILL.md` to `~/.claude/skills/` and `Claude-3p\...\skills-plugin\...\skills\`, install `templates/global-claude.template.md` as `~/.claude/CLAUDE.md`, and sync `commands/*.md` (including `/grill`, `/skill-audit`, `/handoff`, `/diff`, `/fork`, `/btw`, `/spawn`, `/turbo`, `/team`, `/plan`, `/quota`), `agents/*.md`, and `output-styles/*.md`.
 
 ---
 

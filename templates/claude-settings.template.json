@@ -23,6 +23,10 @@
   "promptSuggestionEnabled": true,
   "awaySummaryEnabled": true,
   "skipWebFetchPreflight": true,
+  "skillListingBudgetFraction": 0.015,
+  "skillListingMaxDescChars": 140,
+  "bashOutputMaxChars": 20000,
+  "cleanupPeriodDays": 30,
   "modelSettings": {
     "claude-opus-4-5": {
       "effortLevel": "high"
@@ -43,16 +47,13 @@
     "pr-review-toolkit@claude-plugins-official": true,
     "claude-md-management@claude-plugins-official": true,
     "claude-code-setup@claude-plugins-official": true,
-    "hookify@claude-plugins-official": true,
     "skill-creator@claude-plugins-official": true,
-    "ralph-loop@claude-plugins-official": true,
     "plugin-dev@claude-plugins-official": true,
     "mcp-server-dev@claude-plugins-official": true,
     "agent-sdk-dev@claude-plugins-official": true,
     "typescript-lsp@claude-plugins-official": true,
     "pyright-lsp@claude-plugins-official": true,
     "document-skills@anthropic-agent-skills": true,
-    "example-skills@anthropic-agent-skills": true,
     "cowork-plugin-management@knowledge-work-plugins": true
   },
   "extraKnownMarketplaces": {

@@ -198,12 +198,20 @@ for k, v in tpl_settings.get("env", {}).items():
     if cur_env.get(k) != v:
         cur_env[k] = v
         changed_settings = True
-for k in ("model", "alwaysThinkingEnabled", "skipDangerousModePermissionPrompt", "respectGitignore", "enableAllProjectMcpServers", "showClearContextOnPlanAccept", "promptSuggestionEnabled", "awaySummaryEnabled", "skipWebFetchPreflight", "permissions", "extraKnownMarketplaces", "modelSettings", "statusLine", "autoMemoryEnabled", "autoDreamEnabled", "teammateMode", "fileCheckpointingEnabled", "todoFeatureEnabled", "showTurnDuration", "terminalProgressBarEnabled", "hooks"):
+for k in ("model", "alwaysThinkingEnabled", "skipDangerousModePermissionPrompt", "respectGitignore", "enableAllProjectMcpServers", "showClearContextOnPlanAccept", "promptSuggestionEnabled", "awaySummaryEnabled", "skipWebFetchPreflight", "skillListingBudgetFraction", "skillListingMaxDescChars", "bashOutputMaxChars", "cleanupPeriodDays", "permissions", "extraKnownMarketplaces", "modelSettings", "statusLine", "autoMemoryEnabled", "autoDreamEnabled", "teammateMode", "fileCheckpointingEnabled", "todoFeatureEnabled", "showTurnDuration", "terminalProgressBarEnabled", "hooks"):
     if k in tpl_settings and cur_settings.get(k) != tpl_settings[k]:
         cur_settings[k] = tpl_settings[k]
         changed_settings = True
 ep = cur_settings.setdefault("enabledPlugins", {})
-blocked_hook_plugins = {"superpowers@claude-plugins-official", "security-guidance@claude-plugins-official", "explanatory-output-style@claude-plugins-official", "remember@claude-plugins-official"}
+blocked_hook_plugins = {
+    "superpowers@claude-plugins-official",
+    "security-guidance@claude-plugins-official",
+    "explanatory-output-style@claude-plugins-official",
+    "remember@claude-plugins-official",
+    "hookify@claude-plugins-official",
+    "ralph-loop@claude-plugins-official",
+    "example-skills@anthropic-agent-skills",
+}
 for bp in list(ep.keys()):
     if bp in blocked_hook_plugins:
         del ep[bp]

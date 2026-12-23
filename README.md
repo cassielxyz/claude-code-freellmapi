@@ -3,7 +3,7 @@
 </div>
 
 <p align="left">
-  <a href="https://github.com/cassielxyz/claude-code-freellmapi/releases"><img src="https://img.shields.io/badge/Release-v1.0.3-F43F5E?style=flat-square" alt="Release v1.0.3" /></a>
+  <a href="https://github.com/cassielxyz/claude-code-freellmapi/releases"><img src="https://img.shields.io/badge/Release-v1.0.4-F43F5E?style=flat-square" alt="Release v1.0.4" /></a>
   <a href="#model-routing"><img src="https://img.shields.io/badge/Gateway-FreeLLMAPI_31415-F59E0B?style=flat-square" alt="FreeLLMAPI Gateway" /></a>
   <a href="#multi-agent-and-og-desktop-parity"><img src="https://img.shields.io/badge/Multi--Agent-Agent_Teams_%2B_Subagents-10B981?style=flat-square" alt="Multi-Agent Teams" /></a>
   <a href="#architecture"><img src="https://img.shields.io/badge/Desktop-Claude_3P_%2B_DevTools-06B6D4?style=flat-square" alt="Claude Desktop 3P" /></a>
@@ -98,7 +98,8 @@ Mapping `ANTHROPIC_MODEL` in Claude to `"auto"` breaks slot tiering, while pinni
 Claude Desktop 3P (`Claude-3p`) enables full local agent parity while separating third-party gateway state from Anthropic's first-party cloud (`Claude-Data`):
 
 - **Subagents & Agent Teams**: Native `Agent` background workers (`CLAUDE_CODE_SUBAGENT_MODEL=claude-haiku-4-5`), 4 synced specialist subagents (`architect`, `implementer`, `reviewer`, `verifier` in `agents/`), plus `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` (`teammateMode: "in-process"`) run multi-agent teams across both CLI and Desktop `</>` sessions without tmux.
-- **Turbo Mode & Community Slash Workflows**: Enables `bypassPermissions`, `skipDangerousModePermissionPrompt`, `allowUncheckedShellCommands`, `alwaysThinkingEnabled`, `respectGitignore`, `skipWebFetchPreflight`, `ENABLE_TOOL_SEARCH=true`, and `Claude-3p` account bypass gates (`config.json`), alongside synced slash commands (`/btw`, `/spawn`, `/fork`, `/handoff`, `/diff`, `/turbo`, `/team`, `/plan`, `/quota`) and `Concise Engineer` output style (`output-styles/`).
+- **Turbo Mode & Community Slash Workflows**: Enables `bypassPermissions`, `skipDangerousModePermissionPrompt`, `allowUncheckedShellCommands`, `alwaysThinkingEnabled`, `respectGitignore`, `skipWebFetchPreflight`, `ENABLE_TOOL_SEARCH=true`, `skillListingBudgetFraction=0.015`, and `Claude-3p` account bypass gates (`config.json`), alongside synced slash commands (`/btw`, `/spawn`, `/fork`, `/handoff`, `/diff`, `/grill`, `/skill-audit`, `/turbo`, `/team`, `/plan`, `/quota`) and `Concise Engineer` output style (`output-styles/`).
+- **Lean, Deduplicated Plugin Footprint**: Keeps all 3 official marketplaces cached while disabling duplicate (`example-skills`, which duplicates `document-skills`'s 20 skills) and per-tool Python/Bash fork plugins (`hookify`, `ralph-loop`) by default so startup token overhead and Windows turn latency stay low.
 - **Desktop Workspace Features**: `</>` Code sessions, Git worktrees, side sessions, Cowork tasks, Artifacts (`artifacts*` flags), `modelPrefer1mContext`, `defaultModelEffort: "high"`, prompt suggestions, project coordinator, and `Scheduled` tasks are all enabled.
 - **1P-Only Scope Note**: Features tied strictly to `claude.ai` cloud accounts in Anthropic's schema (`isDesktopExtensionDirectoryEnabled`, `disableConnectorSignInInApp`, cloud `claude.ai/code` VMs, and screen themes) do not run in 3P gateway mode; remote SaaS connectors use local `mcp-remote` OAuth bridges instead.
 
