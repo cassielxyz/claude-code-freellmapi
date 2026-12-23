@@ -63,34 +63,13 @@ for plat in cfg.get("disabledPlatforms", []):
     cur.execute("UPDATE api_keys SET enabled = 0 WHERE platform = ?", (plat,))
     cur.execute("UPDATE models SET enabled = 0 WHERE platform = ?", (plat,))
 
-# Enable all Gemini models in DB; Google key health will be live-probed once FreeLLMAPI starts
-for item in cfg.get("geminiPriorityChain", []):
-    cur.execute("UPDATE models SET enabled = 1 WHERE platform=? AND model_id=?", (item["platform"], item["model_id"]))
-
-# Remove weak/blunt/non-tool/low-context models from active fallback & profile tiers
-cur.execute("""
-    UPDATE fallback_config SET enabled = 0, priority = priority + 5000
-    WHERE model_db_id IN (
-        SELECT id FROM models
-        WHERE supports_tools = 0
-           OR (context_window IS NOT NULL AND context_window < 128000)
-           OR (intelligence_rank IS NOT NULL AND intelligence_rank > 93)
-           OR model_id IN ('z-ai/glm-5.3-flash', 'Qwen3.6-27B', 'Qwen3.8-27B', 'qwen/qwen3.8-27b', 'Qwen3.5-9B', 'Mistral-Small-3.2-24B-Instruct-2506', 'openai/gpt-oss-20b', 'gpt-oss-20b', 'openai/gpt-oss-safeguard-20b', 'Meta-Llama-3_3-70B-Instruct')
-    )
-""")
-cur.execute("""
-    UPDATE profile_models SET enabled = 0, priority = priority + 5000
-    WHERE profile_id = 1 AND model_db_id IN (
-        SELECT id FROM models
-        WHERE supports_tools = 0
-           OR (context_window IS NOT NULL AND context_window < 128000)
-           OR (intelligence_rank IS NOT NULL AND intelligence_rank > 93)
-           OR model_id IN ('z-ai/glm-5.3-flash', 'Qwen3.6-27B', 'Qwen3.8-27B', 'qwen/qwen3.8-27b', 'Qwen3.5-9B', 'Mistral-Small-3.2-24B-Instruct-2506', 'openai/gpt-oss-20b', 'gpt-oss-20b', 'openai/gpt-oss-safeguard-20b', 'Meta-Llama-3_3-70B-Instruct')
-    )
-""")
-
 cur.execute("UPDATE fallback_config SET priority = priority + 200")
 cur.execute("UPDATE profile_models SET priority = priority + 200 WHERE profile_id = 1")
+
+# Disable all models first so uncurated/blunt/slow models (including rows without fallback_config) cannot jump ahead at COALESCE(priority, 0)=0
+cur.execute("UPDATE models SET enabled = 0")
+cur.execute("UPDATE fallback_config SET enabled = 0")
+cur.execute("UPDATE profile_models SET enabled = 0 WHERE profile_id = 1")
 
 all_priority = list(cfg.get("geminiPriorityChain", [])) + list(cfg.get("priorityChain", []))
 for item in all_priority:
@@ -107,16 +86,10 @@ for item in all_priority:
         ON CONFLICT(profile_id, model_db_id) DO UPDATE SET priority = excluded.priority, enabled = 1, disabled_by_retirement = 0
     """, (mdb_id, prio))
 
-deprioritized = cfg.get("deprioritizedPlatforms", [])
-if deprioritized:
-    placeholders = ",".join("?" for _ in deprioritized)
-    cur.execute(f"UPDATE fallback_config SET enabled = 0, priority = priority + 5000 WHERE model_db_id IN (SELECT id FROM models WHERE platform IN ({placeholders}))", deprioritized)
-    cur.execute(f"UPDATE profile_models SET enabled = 0, priority = priority + 5000 WHERE profile_id = 1 AND model_db_id IN (SELECT id FROM models WHERE platform IN ({placeholders}))", deprioritized)
-
 cur.execute("DELETE FROM rate_limit_cooldowns")
 conn.commit()
 conn.close()
-print("FreeLLMAPI DB updated cleanly (verified non-blunt fallback chain + Gemini tiers ready).")
+print("FreeLLMAPI DB updated cleanly (strictly curated high-intelligence chain + Gemini tiers active).")
 '@ | python - $freeDb $routingPath
 
   if (Test-Path $freeExe) {

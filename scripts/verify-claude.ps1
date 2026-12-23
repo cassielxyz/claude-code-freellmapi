@@ -37,13 +37,13 @@ $listReq = '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
 $resReadReq = '{"jsonrpc":"2.0","id":3,"method":"resources/read","params":{"uri":"ui://freellmapi/quota-dashboard.html"}}'
 $quotaCallReq = '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"quota_screen","arguments":{}}}'
 $bridgeOut = @($initReq, $listReq, $resReadReq, $quotaCallReq) | node $bridgePath
-if ($bridgeOut.Count -lt 4) { throw "MCP bridge did not return 4 responses" }
-$bridgeList = $bridgeOut[1] | ConvertFrom-Json
-if (-not ($bridgeList.result.tools | Where-Object { $_.name -eq "quota_screen" })) { throw "MCP bridge missing quota_screen MCP App tool" }
-$bridgeRes = $bridgeOut[2] | ConvertFrom-Json
-if ($bridgeRes.result.contents[0].mimeType -ne "text/html;profile=mcp-app") { throw "MCP bridge quota UI mimeType invalid" }
-$bridgeCall = $bridgeOut[3] | ConvertFrom-Json
-if (-not $bridgeCall.result.structuredContent.online) { throw "quota_screen structuredContent missing online status" }
+$bridgeMsgs = @($bridgeOut | ForEach-Object { try { $_ | ConvertFrom-Json } catch { $null } } | Where-Object { $_ -ne $null })
+$bridgeList = $bridgeMsgs | Where-Object { $_.id -eq 2 } | Select-Object -First 1
+$bridgeRes = $bridgeMsgs | Where-Object { $_.id -eq 3 } | Select-Object -First 1
+$bridgeCall = $bridgeMsgs | Where-Object { $_.id -eq 4 } | Select-Object -First 1
+if (-not $bridgeList -or -not ($bridgeList.result.tools | Where-Object { $_.name -eq "quota_screen" })) { throw "MCP bridge missing quota_screen MCP App tool" }
+if (-not $bridgeRes -or $bridgeRes.result.contents[0].mimeType -ne "text/html;profile=mcp-app") { throw "MCP bridge quota UI mimeType invalid" }
+if (-not $bridgeCall -or -not $bridgeCall.result.structuredContent.online) { throw "quota_screen structuredContent missing online status" }
 Write-Host ("OK: stdio bridge returned {0} tools + quota_screen MCP App UI" -f $bridgeList.result.tools.Count)
 
 $ghBridgePath = Join-Path $repoRoot "scripts\github-mcp-bridge.mjs"

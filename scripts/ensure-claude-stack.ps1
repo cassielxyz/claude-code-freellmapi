@@ -90,11 +90,12 @@ for item in cfg.get("priorityChain", []):
         break
 
 blunt_on = cur.execute("""
-    SELECT count(*) FROM fallback_config fc JOIN models m ON fc.model_db_id = m.id
-    WHERE fc.enabled = 1 AND (m.supports_tools = 0 OR (m.context_window IS NOT NULL AND m.context_window < 128000) OR (m.intelligence_rank IS NOT NULL AND m.intelligence_rank > 93) OR m.model_id IN ('z-ai/glm-5.3-flash','Qwen3.6-27B','Qwen3.8-27B','qwen/qwen3.8-27b','Qwen3.5-9B','Mistral-Small-3.2-24B-Instruct-2506','openai/gpt-oss-20b','gpt-oss-20b'))
+    SELECT count(*) FROM models WHERE enabled = 1 AND NOT EXISTS (
+        SELECT 1 FROM fallback_config fc WHERE fc.model_db_id = models.id AND fc.enabled = 1 AND fc.priority <= 30
+    )
 """).fetchone()[0]
 if blunt_on > 0:
-    drifted.append(f"blunt_models:{blunt_on}")
+    drifted.append(f"uncurated_models:{blunt_on}")
 
 conn.close()
 print("DRIFT:" + ",".join(drifted) if drifted else "CLEAN")
